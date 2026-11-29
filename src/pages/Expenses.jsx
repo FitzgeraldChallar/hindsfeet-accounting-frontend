@@ -761,7 +761,6 @@ export default function Expenses() {
   const {
     currentCompany,
     workspaceCurrency,
-    activeCurrencies,
   } = useCompany();
 
   const companyId =
@@ -771,28 +770,14 @@ export default function Expenses() {
     currentCompany?.currency ||
     "USD";
 
-  const workspaceTransactionCurrency =
-    workspaceCurrency || companyCurrency;
+  const workspaceTransactionCurrency = String(
+    workspaceCurrency || companyCurrency || "USD"
+  ).trim().toUpperCase();
 
-  const availableCurrencies = useMemo(() => {
-    const codes = (Array.isArray(activeCurrencies)
-      ? activeCurrencies
-      : []
-    )
-      .map((item) => item?.currency)
-      .map((value) =>
-        String(value || "").trim().toUpperCase()
-      )
-      .filter(Boolean);
-
-    return Array.from(
-      new Set(
-        codes.length
-          ? codes
-          : [companyCurrency, "USD", "LRD"]
-      )
-    );
-  }, [activeCurrencies, companyCurrency]);
+  const availableCurrencies = useMemo(
+    () => [workspaceTransactionCurrency],
+    [workspaceTransactionCurrency]
+  );
 
   const [accounts, setAccounts] =
     useState([]);
@@ -821,21 +806,18 @@ export default function Expenses() {
   const [accountFilter, setAccountFilter] =
     useState("ALL");
 
-  const [currencyFilter, setCurrencyFilter] =
-    useState("ALL");
-
-  const [chartCurrency, setChartCurrency] =
-    useState(
-      companyCurrency === "LRD"
-        ? "LRD"
-        : "USD"
-    );
-
   const [showModal, setShowModal] =
     useState(false);
 
   const [selected, setSelected] =
     useState(null);
+
+  // Clear account-specific filters/details when the user changes workspace.
+  useEffect(() => {
+    setAccountFilter("ALL");
+    setSearch("");
+    setSelected(null);
+  }, [companyId, workspaceTransactionCurrency]);
 
   /* ==========================================================
      LOAD
@@ -861,12 +843,8 @@ export default function Expenses() {
       setError("");
 
       try {
-        const ledgerResponses = await Promise.all(
-          availableCurrencies.map((currency) =>
-            api.get(
-              `/api/accounting/reports/general-ledger/?company=${companyId}&currency=${encodeURIComponent(currency)}`
-            )
-          )
+        const ledgerResponse = await api.get(
+          `/api/accounting/reports/general-ledger/?company=${companyId}&currency=${encodeURIComponent(workspaceTransactionCurrency)}`
         );
 
         const [
@@ -891,11 +869,7 @@ export default function Expenses() {
           list(accountsResponse)
         );
 
-        setLedger(
-          ledgerResponses.flatMap((response) =>
-            list(response?.accounts)
-          )
-        );
+        setLedger(list(ledgerResponse?.accounts));
 
         setBankAccounts(
           list(bankAccountsResponse)
@@ -916,7 +890,7 @@ export default function Expenses() {
         setRefreshing(false);
       }
     },
-    [companyId, availableCurrencies]
+    [companyId, workspaceTransactionCurrency]
   );
 
   useEffect(() => {
@@ -931,42 +905,12 @@ export default function Expenses() {
     () =>
       accounts.filter(
         (a) =>
-          a.account_type ===
-            "EXPENSE" &&
+          a.account_type === "EXPENSE" &&
+          String(a.currency || companyCurrency).toUpperCase() === workspaceTransactionCurrency &&
           a.is_active !== false
       ),
-    [accounts]
+    [accounts, companyCurrency, workspaceTransactionCurrency]
   );
-
-  /* ==========================================================
-     BANK CURRENCY MAP
-     ========================================================== */
-
-  const bankCurrencyByAccountingAccount =
-    useMemo(() => {
-      const map = {};
-
-      bankAccounts.forEach(
-        (bankAccount) => {
-          if (
-            bankAccount.accounting_account
-          ) {
-            map[
-              Number(
-                bankAccount.accounting_account
-              )
-            ] =
-              bankAccount.currency ||
-              companyCurrency;
-          }
-        }
-      );
-
-      return map;
-    }, [
-      bankAccounts,
-      companyCurrency,
-    ]);
 
   /*
    * Map journal entry -> actual bank
@@ -1016,66 +960,6 @@ export default function Expenses() {
     ]);
 
   /* ==========================================================
-     DETERMINE TRANSACTION CURRENCY
-     ========================================================== */
-
-  const getTransactionCurrency =
-    useCallback(
-      (transaction) => {
-        /*
-         * 1. Bank transaction currency
-         * has highest priority.
-         */
-        if (
-          transaction.journal_entry_id &&
-          journalCurrencyMap[
-            Number(
-              transaction.journal_entry_id
-            )
-          ]
-        ) {
-          return journalCurrencyMap[
-            Number(
-              transaction.journal_entry_id
-            )
-          ];
-        }
-
-        /*
-         * 2. If the expense journal's
-         * payment account is itself a
-         * dedicated bank accounting
-         * account, use that currency.
-         */
-        if (
-          transaction.payment_account_id &&
-          bankCurrencyByAccountingAccount[
-            Number(
-              transaction.payment_account_id
-            )
-          ]
-        ) {
-          return bankCurrencyByAccountingAccount[
-            Number(
-              transaction.payment_account_id
-            )
-          ];
-        }
-
-        /*
-         * 3. Fall back to company
-         * functional currency.
-         */
-        return companyCurrency;
-      },
-      [
-        journalCurrencyMap,
-        bankCurrencyByAccountingAccount,
-        companyCurrency,
-      ]
-    );
-
-  /* ==========================================================
      TRANSACTIONS
      ========================================================== */
 
@@ -1100,15 +984,15 @@ export default function Expenses() {
               n(t.credit);
 
             if (amount > 0) {
-              const currency =
+              const currency = String(
                 t.currency ||
-                journalCurrencyMap[
-                  Number(
-                    t.journal_entry_id
-                  )
-                ] ||
                 account.currency ||
-                companyCurrency;
+                journalCurrencyMap[Number(t.journal_entry_id)] ||
+                workspaceTransactionCurrency
+              ).trim().toUpperCase();
+
+              // Never allow a different currency workspace into this page.
+              if (currency !== workspaceTransactionCurrency) return;
 
               rows.push({
                 id: `${account.account}-${t.journal_entry_id}`,
@@ -1157,173 +1041,69 @@ export default function Expenses() {
     ledger,
     expenseAccounts,
     journalCurrencyMap,
-    companyCurrency,
+    workspaceTransactionCurrency,
   ]);
 
   /* ==========================================================
-     CURRENCY TOTALS
+     WORKSPACE TOTALS
      ========================================================== */
 
-  const currencyTotals =
-    useMemo(() => {
-      return {
-        USD: transactions
-          .filter(
-            (t) => t.currency === "USD"
-          )
-          .reduce(
-            (sum, t) =>
-              sum + t.amount,
-            0
-          ),
+  const currencyTotal = useMemo(
+    () => transactions.reduce((sum, transaction) => sum + transaction.amount, 0),
+    [transactions]
+  );
 
-        LRD: transactions
-          .filter(
-            (t) => t.currency === "LRD"
-          )
-          .reduce(
-            (sum, t) =>
-              sum + t.amount,
-            0
-          ),
-      };
-    }, [transactions]);
+  const periodTotals = useMemo(() => {
+    const currentMonth = monthKey(today());
+    const currentYear = String(new Date().getFullYear());
 
-  /* ==========================================================
-     PERIOD TOTALS
-     ========================================================== */
-
-  const periodTotals =
-    useMemo(() => {
-      const currentMonth =
-        monthKey(today());
-
-      const currentYear =
-        String(
-          new Date().getFullYear()
-        );
-
-      const result = {
-        USD: {
-          month: 0,
-          year: 0,
-        },
-
-        LRD: {
-          month: 0,
-          year: 0,
-        },
-      };
-
-      transactions.forEach(
-        (transaction) => {
-          const currency =
-            transaction.currency;
-
-          if (!result[currency]) {
-            return;
-          }
-
-          if (
-            monthKey(
-              transaction.date
-            ) === currentMonth
-          ) {
-            result[currency].month +=
-              transaction.amount;
-          }
-
-          if (
-            String(
-              transaction.date
-            ).startsWith(currentYear)
-          ) {
-            result[currency].year +=
-              transaction.amount;
-          }
-        }
-      );
-
-      return result;
-    }, [transactions]);
+    return transactions.reduce((totals, transaction) => {
+      if (monthKey(transaction.date) === currentMonth) {
+        totals.month += transaction.amount;
+      }
+      if (String(transaction.date || "").startsWith(currentYear)) {
+        totals.year += transaction.amount;
+      }
+      return totals;
+    }, { month: 0, year: 0 });
+  }, [transactions]);
 
   /* ==========================================================
    CATEGORY DATA
    ========================================================== */
 
-const categoryData = useMemo(() => {
-  const grouped = {};
+  const categoryData = useMemo(() => {
+    const grouped = {};
 
-  transactions.forEach((transaction) => {
-    const accountId = Number(transaction.account_id);
+    transactions.forEach((transaction) => {
+      const accountId = Number(transaction.account_id);
+      if (!accountId) return;
 
-    if (!accountId) return;
+      if (!grouped[accountId]) {
+        grouped[accountId] = {
+          id: accountId,
+          name: transaction.account_name || "Unknown Expense Account",
+          code: transaction.account_code || "—",
+          total: 0,
+        };
+      }
 
-    if (!grouped[accountId]) {
-      grouped[accountId] = {
-        id: accountId,
-        name:
-          transaction.account_name ||
-          "Unknown Expense Account",
-        code:
-          transaction.account_code ||
-          "—",
-        usd: 0,
-        lrd: 0,
-        total: 0,
-      };
-    }
+      grouped[accountId].total += transaction.amount;
+    });
 
-    if (transaction.currency === "USD") {
-      grouped[accountId].usd += transaction.amount;
-    }
-
-    if (transaction.currency === "LRD") {
-      grouped[accountId].lrd += transaction.amount;
-    }
-
-    grouped[accountId].total += transaction.amount;
-  });
-
-  return Object.values(grouped)
-    .filter((account) => account.total > 0)
-    .sort((a, b) => b.total - a.total);
-}, [transactions]);
+    return Object.values(grouped)
+      .filter((account) => account.total > 0)
+      .sort((a, b) => b.total - a.total);
+  }, [transactions]);
 
   /* ==========================================================
      LARGEST EXPENSE
      ========================================================== */
 
-  const largestExpenses =
-    useMemo(() => {
-      return {
-        USD: transactions
-          .filter(
-            (t) => t.currency === "USD"
-          )
-          .reduce(
-            (max, t) =>
-              Math.max(
-                max,
-                t.amount
-              ),
-            0
-          ),
-
-        LRD: transactions
-          .filter(
-            (t) => t.currency === "LRD"
-          )
-          .reduce(
-            (max, t) =>
-              Math.max(
-                max,
-                t.amount
-              ),
-            0
-          ),
-      };
-    }, [transactions]);
+  const largestExpense = useMemo(
+    () => transactions.reduce((maximum, transaction) => Math.max(maximum, transaction.amount), 0),
+    [transactions]
+  );
 
   /* ==========================================================
      TREND
@@ -1337,8 +1117,7 @@ const categoryData = useMemo(() => {
         amount: transactions
           .filter(
             (t) =>
-              t.currency ===
-                chartCurrency &&
+              t.currency === workspaceTransactionCurrency &&
               monthKey(t.date) ===
                 month.key
           )
@@ -1351,7 +1130,7 @@ const categoryData = useMemo(() => {
     );
   }, [
     transactions,
-    chartCurrency,
+    workspaceTransactionCurrency,
   ]);
 
   /* ==========================================================
@@ -1387,50 +1166,19 @@ const categoryData = useMemo(() => {
             String(t.account_id) ===
               String(accountFilter);
 
-          const matchesCurrency =
-            currencyFilter ===
-              "ALL" ||
-            t.currency ===
-              currencyFilter;
-
-          return (
-            matchesSearch &&
-            matchesAccount &&
-            matchesCurrency
-          );
+          return matchesSearch && matchesAccount;
         }
       );
     }, [
       transactions,
       search,
       accountFilter,
-      currencyFilter,
     ]);
 
-  const filteredTotals =
-    useMemo(() => {
-      return {
-        USD: filtered
-          .filter(
-            (t) => t.currency === "USD"
-          )
-          .reduce(
-            (sum, t) =>
-              sum + t.amount,
-            0
-          ),
-
-        LRD: filtered
-          .filter(
-            (t) => t.currency === "LRD"
-          )
-          .reduce(
-            (sum, t) =>
-              sum + t.amount,
-            0
-          ),
-      };
-    }, [filtered]);
+  const filteredTotal = useMemo(
+    () => filtered.reduce((sum, transaction) => sum + transaction.amount, 0),
+    [filtered]
+  );
 
   /* ==========================================================
      EXPORT
@@ -1487,7 +1235,7 @@ const categoryData = useMemo(() => {
 
     a.href = url;
 
-    a.download = `expenses-${companyId}.csv`;
+    a.download = `expenses-${companyId}-${workspaceTransactionCurrency.toLowerCase()}.csv`;
 
     a.click();
 
@@ -1603,58 +1351,30 @@ const categoryData = useMemo(() => {
           <div className="expenses-kpi-grid">
             <Kpi
               icon={Wallet}
-              label="USD Expenses"
-              value={money(
-                currencyTotals.USD,
-                "USD"
-              )}
-              note="Posted USD expense activity"
-            />
-
-            <Kpi
-              icon={Wallet}
-              label="LRD Expenses"
-              value={money(
-                currencyTotals.LRD,
-                "LRD"
-              )}
-              note="Posted LRD expense activity"
+              label={`${workspaceTransactionCurrency} Expenses`}
+              value={money(currencyTotal, workspaceTransactionCurrency)}
+              note={`Posted ${workspaceTransactionCurrency} expense activity`}
             />
 
             <Kpi
               icon={CalendarDays}
               label="This Month"
-              value={
-                <>
-                  <span className="expenses-kpi-multi-value">
-                    USD{" "}
-                    {money(
-                      periodTotals.USD
-                        .month,
-                      "USD"
-                    )}
-                  </span>
+              value={money(periodTotals.month, workspaceTransactionCurrency)}
+              note={`Posted ${workspaceTransactionCurrency} expenses this month`}
+            />
 
-                  <span className="expenses-kpi-multi-value">
-                    LRD{" "}
-                    {money(
-                      periodTotals.LRD
-                        .month,
-                      "LRD"
-                    )}
-                  </span>
-                </>
-              }
-              note="Posted expenses this month"
+            <Kpi
+              icon={BarChart3}
+              label="Year to Date"
+              value={money(periodTotals.year, workspaceTransactionCurrency)}
+              note={`${workspaceTransactionCurrency} expenses this year`}
             />
 
             <Kpi
               icon={Activity}
               label="Transactions"
-              value={
-                transactions.length
-              }
-              note="Expense journal activity"
+              value={transactions.length}
+              note={`${workspaceTransactionCurrency} expense journal activity`}
             />
           </div>
 
@@ -1689,32 +1409,18 @@ const categoryData = useMemo(() => {
                 Largest Expense
               </span>
 
-              <strong className="expenses-summary-multi">
-                <span>
-                  USD{" "}
-                  {money(
-                    largestExpenses.USD,
-                    "USD"
-                  )}
-                </span>
-
-                <span>
-                  LRD{" "}
-                  {money(
-                    largestExpenses.LRD,
-                    "LRD"
-                  )}
-                </span>
+              <strong>
+                {money(largestExpense, workspaceTransactionCurrency)}
               </strong>
             </div>
 
             <div>
               <span>
-                Company Currency
+                Workspace Currency
               </span>
 
               <strong>
-                {companyCurrency}
+                {workspaceTransactionCurrency}
               </strong>
             </div>
           </div>
@@ -1737,49 +1443,9 @@ const categoryData = useMemo(() => {
                   </h2>
                 </div>
 
-                <div className="expenses-chart-controls">
-                  <button
-                    type="button"
-                    className={
-                      chartCurrency ===
-                      "USD"
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() =>
-                      setChartCurrency(
-                        "USD"
-                      )
-                    }
-                  >
-                    USD
-                  </button>
-
-                  <button
-                    type="button"
-                    className={
-                      chartCurrency ===
-                      "LRD"
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() =>
-                      setChartCurrency(
-                        "LRD"
-                      )
-                    }
-                  >
-                    LRD
-                  </button>
+                <div className="expenses-chart-currency-label">
+                  <strong>{workspaceTransactionCurrency}</strong> workspace
                 </div>
-              </div>
-
-              <div className="expenses-chart-currency-label">
-                Showing{" "}
-                <strong>
-                  {chartCurrency}
-                </strong>{" "}
-                expenses
               </div>
 
               {trend.some(
@@ -1848,7 +1514,7 @@ const categoryData = useMemo(() => {
                         formatter={(value) =>
                           money(
                             value,
-                            chartCurrency
+                            workspaceTransactionCurrency
                           )
                         }
                       />
@@ -1865,8 +1531,8 @@ const categoryData = useMemo(() => {
                 </div>
               ) : (
                 <Empty
-                  title={`No ${chartCurrency} expense activity yet`}
-                  text={`Posted ${chartCurrency} expenses will appear here.`}
+                  title={`No ${workspaceTransactionCurrency} expense activity yet`}
+                  text={`Posted ${workspaceTransactionCurrency} expenses will appear here.`}
                 />
               )}
             </section>
@@ -1928,27 +1594,9 @@ const categoryData = useMemo(() => {
                             </div>
 
                             <div className="expenses-category-values">
-                              {account.usd >
-                                0 && (
-                                <strong>
-                                  USD{" "}
-                                  {money(
-                                    account.usd,
-                                    "USD"
-                                  )}
-                                </strong>
-                              )}
-
-                              {account.lrd >
-                                0 && (
-                                <strong>
-                                  LRD{" "}
-                                  {money(
-                                    account.lrd,
-                                    "LRD"
-                                  )}
-                                </strong>
-                              )}
+                              <strong>
+                                {money(account.total, workspaceTransactionCurrency)}
+                              </strong>
                             </div>
                           </div>
 
@@ -1956,15 +1604,8 @@ const categoryData = useMemo(() => {
                             <span
                               style={{
                                 width: `${
-                                  transactions.length
-                                    ? Math.min(
-                                        100,
-                                        ((account.usd +
-                                          account.lrd) /
-                                          (currencyTotals.USD +
-                                            currencyTotals.LRD)) *
-                                          100
-                                      )
+                                  currencyTotal > 0
+                                    ? Math.min(100, (account.total / currencyTotal) * 100)
                                     : 0
                                 }%`,
                               }}
@@ -2058,32 +1699,6 @@ const categoryData = useMemo(() => {
                 </select>
               </div>
 
-              <div className="expenses-filter">
-                <Wallet size={15} />
-
-                <select
-                  value={
-                    currencyFilter
-                  }
-                  onChange={(e) =>
-                    setCurrencyFilter(
-                      e.target.value
-                    )
-                  }
-                >
-                  <option value="ALL">
-                    All Currencies
-                  </option>
-
-                  <option value="USD">
-                    USD
-                  </option>
-
-                  <option value="LRD">
-                    LRD
-                  </option>
-                </select>
-              </div>
             </div>
 
             {!filtered.length ? (
@@ -2095,7 +1710,7 @@ const categoryData = useMemo(() => {
                 }
                 text={
                   transactions.length
-                    ? "Try a different search, account or currency filter."
+                    ? "Try a different search or expense account filter."
                     : "Use Record Expense to create the first expense."
                 }
               />
@@ -2240,27 +1855,9 @@ const categoryData = useMemo(() => {
               </span>
 
               <div className="expenses-footer-totals">
-                {filteredTotals.USD >
-                  0 && (
-                  <strong>
-                    USD{" "}
-                    {money(
-                      filteredTotals.USD,
-                      "USD"
-                    )}
-                  </strong>
-                )}
-
-                {filteredTotals.LRD >
-                  0 && (
-                  <strong>
-                    LRD{" "}
-                    {money(
-                      filteredTotals.LRD,
-                      "LRD"
-                    )}
-                  </strong>
-                )}
+                <strong>
+                  {workspaceTransactionCurrency}: {money(filteredTotal, workspaceTransactionCurrency)}
+                </strong>
               </div>
             </div>
           </section>
