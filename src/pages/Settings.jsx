@@ -29,6 +29,20 @@ import { api, API_BASE_URL } from "../services/api";
 import { useCompany } from "../context/CompanyContext";
 
 
+function resolveCompanyLogoUrl(logo) {
+  if (!logo || typeof logo !== "string") {
+    return "";
+  }
+
+  // Absolute URLs (including remote storage URLs) should remain unchanged.
+  try {
+    return new URL(logo, API_BASE_URL || window.location.origin).toString();
+  } catch {
+    return logo;
+  }
+}
+
+
 function extractError(error) {
   const data = error?.data;
 
@@ -1726,9 +1740,7 @@ export default function Settings() {
 
                       {currentCompany?.logo ? (
                         <img
-                          src={
-                            currentCompany.logo
-                          }
+                          src={resolveCompanyLogoUrl(currentCompany.logo)}
                           alt={`${companyDisplayName} logo`}
                         />
                       ) : (
