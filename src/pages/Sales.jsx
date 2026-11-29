@@ -2499,6 +2499,7 @@ function SaleFormModal({
           `/api/operations/sales/create/`,
           {
             company: companyId,
+            currency,
             ...payload,
             complete: true,
           }
@@ -3232,15 +3233,21 @@ function SaleDetailModal({
 
 export default function Sales() {
   const location = useLocation();
-  const { currentCompany } =
-    useCompany();
+  const {
+    currentCompany,
+    workspaceCurrency,
+  } = useCompany();
 
   const companyId =
     currentCompany?.id;
 
+  // Use the selected transaction workspace currency, not the
+  // company's functional currency. The latter remains USD even
+  // when the user switches to the LRD workspace.
   const currency =
     getCurrencyCode(
-      currentCompany?.currency
+      workspaceCurrency ||
+        currentCompany?.currency
     );
 
   const pathParts =
@@ -3365,7 +3372,7 @@ export default function Sales() {
         ),
 
         api.get(
-          `/api/operations/sales/?company=${companyId}`
+          `/api/operations/sales/?company=${companyId}&currency=${currency}`
         ),
       ]);
 
@@ -3395,7 +3402,7 @@ export default function Sales() {
 
   useEffect(() => {
     loadSalesData();
-  }, [companyId]);
+  }, [companyId, currency]);
 
   async function handleCustomerSaved() {
     await loadSalesData();
