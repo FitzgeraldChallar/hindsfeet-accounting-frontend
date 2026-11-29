@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -11,22 +12,18 @@ import {
 import { api } from "../services/api";
 import { useAuth } from "./AuthContext";
 
-
 const CompanyContext = createContext(null);
 
 const WORKSPACE_STORAGE_PREFIX = "hindsfeet_workspace_currency_";
-
 
 function normalizeCurrency(value) {
   const currency = String(value || "").trim().toUpperCase();
   return currency || null;
 }
 
-
 function getWorkspaceStorageKey(companyId) {
   return `${WORKSPACE_STORAGE_PREFIX}${companyId}`;
 }
-
 
 export function CompanyProvider({ children }) {
   const {
@@ -47,14 +44,15 @@ export function CompanyProvider({ children }) {
 
   const workspaceRequestId = useRef(0);
 
-
   // ==========================================================
   // LOAD COMPANY WORKSPACE
   // ==========================================================
 
   const loadWorkspace = useCallback(async (companyId, options = {}) => {
     const { silent = false } = options;
+
     if (!companyId) {
+      workspaceRequestId.current += 1;
       setWorkspace(null);
       setWorkspaceCurrencyState(null);
       setWorkspaceError(null);
@@ -64,9 +62,14 @@ export function CompanyProvider({ children }) {
 
     const requestId = ++workspaceRequestId.current;
 
+    // Clear the previous company's workspace before loading another.
+    // This prevents old subscription/features from appearing temporarily.
     if (!silent) {
+      setWorkspace(null);
+      setWorkspaceCurrencyState(null);
       setWorkspaceLoading(true);
     }
+
     setWorkspaceError(null);
 
     try {
@@ -131,14 +134,13 @@ export function CompanyProvider({ children }) {
       }
 
       console.error("Failed to load company workspace:", err);
+
       setWorkspaceError(
         err?.message ||
           "Unable to load company workspace."
       );
 
-      // Keep the last known workspace during a refresh failure. This is
-      // important for a stable UI: a temporary network/API failure must not
-      // make the workspace selector or currency settings appear empty.
+      // Keep the last known workspace during a silent refresh failure.
       return null;
     } finally {
       if (requestId === workspaceRequestId.current && !silent) {
@@ -146,7 +148,6 @@ export function CompanyProvider({ children }) {
       }
     }
   }, []);
-
 
   // ==========================================================
   // LOAD COMPANIES
@@ -202,6 +203,7 @@ export function CompanyProvider({ children }) {
           "Unable to load companies."
       );
 
+      workspaceRequestId.current += 1;
       setCompanies([]);
       setCurrentCompany(null);
       setWorkspace(null);
@@ -210,7 +212,6 @@ export function CompanyProvider({ children }) {
       setLoading(false);
     }
   }, []);
-
 
   useEffect(() => {
     if (authLoading) {
@@ -236,9 +237,11 @@ export function CompanyProvider({ children }) {
     loadCompanies,
   ]);
 
-
   useEffect(() => {
     if (!currentCompany?.id) {
+      // Invalidate any workspace request still running for the old company.
+      workspaceRequestId.current += 1;
+
       setWorkspace(null);
       setWorkspaceCurrencyState(null);
       setWorkspaceError(null);
@@ -247,8 +250,7 @@ export function CompanyProvider({ children }) {
     }
 
     // Give the UI an immediate, deterministic workspace value while the
-    // authoritative workspace configuration is loading. This prevents the
-    // selector and financial pages from briefly falling back to USD or 0.
+    // authoritative workspace configuration is loading.
     const storedCurrency = normalizeCurrency(
       localStorage.getItem(
         getWorkspaceStorageKey(currentCompany.id)
@@ -272,7 +274,6 @@ export function CompanyProvider({ children }) {
     loadWorkspace,
   ]);
 
-
   // ==========================================================
   // SELECT COMPANY
   // ==========================================================
@@ -289,7 +290,6 @@ export function CompanyProvider({ children }) {
       localStorage.removeItem("current_company_id");
     }
   }, []);
-
 
   // ==========================================================
   // SELECT WORKSPACE CURRENCY
@@ -317,6 +317,7 @@ export function CompanyProvider({ children }) {
     }
 
     setWorkspaceCurrencyState(normalized);
+
     localStorage.setItem(
       getWorkspaceStorageKey(currentCompany.id),
       normalized
@@ -325,7 +326,6 @@ export function CompanyProvider({ children }) {
     currentCompany?.id,
     workspace?.currencies,
   ]);
-
 
   const refreshWorkspace = useCallback(async (options = {}) => {
     if (!currentCompany?.id) {
@@ -337,7 +337,6 @@ export function CompanyProvider({ children }) {
     currentCompany?.id,
     loadWorkspace,
   ]);
-
 
   // ==========================================================
   // DERIVED WORKSPACE DATA
@@ -377,7 +376,6 @@ export function CompanyProvider({ children }) {
     workspace?.default_workspace_currency ||
       functionalCurrency
   );
-
 
   // ==========================================================
   // CONTEXT VALUE
@@ -431,14 +429,12 @@ export function CompanyProvider({ children }) {
     ]
   );
 
-
   return (
     <CompanyContext.Provider value={value}>
       {children}
     </CompanyContext.Provider>
   );
 }
-
 
 export function useCompany() {
   const context = useContext(CompanyContext);
