@@ -61,11 +61,12 @@ const emptyForm = {
 
 
 export default function BankAccounts() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const companyId = currentCompany?.id;
   const companyCurrency =
     currentCompany?.currency || "USD";
+  const selectedCurrency = String(workspaceCurrency || companyCurrency).toUpperCase();
 
   const [accounts, setAccounts] = useState([]);
 
@@ -93,7 +94,7 @@ export default function BankAccounts() {
 
   const [form, setForm] = useState({
     ...emptyForm,
-    currency: companyCurrency,
+    currency: selectedCurrency,
   });
 
 
@@ -123,7 +124,7 @@ export default function BankAccounts() {
         setError("");
 
         const response = await api.get(
-          `/api/banking/accounts/?company=${companyId}`
+          `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
         );
 
         const data = Array.isArray(response)
@@ -147,7 +148,7 @@ export default function BankAccounts() {
         setRefreshing(false);
       }
     },
-    [companyId]
+    [companyId, selectedCurrency]
   );
 
 
@@ -155,15 +156,21 @@ export default function BankAccounts() {
     loadAccounts();
   }, [loadAccounts]);
 
+  useEffect(() => {
+    setSelectedAccount(null);
+    setSummary(null);
+  }, [selectedCurrency]);
+
 
   const filteredAccounts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     if (!query) {
-      return accounts;
+      return accounts.filter((account) => String(account.currency || "USD").toUpperCase() === selectedCurrency);
     }
 
     return accounts.filter((account) => {
+      if (String(account.currency || "USD").toUpperCase() !== selectedCurrency) return false;
       return [
         account.bank_name,
         account.account_name,
@@ -181,48 +188,22 @@ export default function BankAccounts() {
             .includes(query)
         );
     });
-  }, [accounts, search]);
+  }, [accounts, search, selectedCurrency]);
 
 
   const activeAccounts = useMemo(
     () =>
       accounts.filter(
-        (account) =>
-          account.is_active !== false
+        (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
       ),
-    [accounts]
+    [accounts, selectedCurrency]
   );
 
 
-  const currencyBalances = useMemo(() => {
-    return activeAccounts.reduce(
-      (balances, account) => {
-        const currency =
-          account.currency || "USD";
-
-        const balance = Number(
-          account.bank_account_balance || 0
-        );
-
-        if (
-          Object.prototype.hasOwnProperty.call(
-            balances,
-            currency
-          )
-        ) {
-          balances[currency] += balance;
-        } else {
-          balances[currency] = balance;
-        }
-
-        return balances;
-      },
-      {
-        USD: 0,
-        LRD: 0,
-      }
-    );
-  }, [activeAccounts]);
+  const workspaceBalance = useMemo(
+    () => activeAccounts.reduce((total, account) => total + Number(account.bank_account_balance || 0), 0),
+    [activeAccounts]
+  );
 
 
   const openCreateModal = () => {
@@ -230,7 +211,7 @@ export default function BankAccounts() {
 
     setForm({
       ...emptyForm,
-      currency: companyCurrency,
+      currency: selectedCurrency,
     });
 
     setFormError("");
@@ -351,7 +332,7 @@ export default function BankAccounts() {
         account_number:
           form.account_number.trim(),
         account_type: form.account_type,
-        currency: form.currency,
+        currency: selectedCurrency,
         opening_balance:
           form.opening_balance || "0.00",
         notes: form.notes.trim(),
@@ -599,11 +580,8 @@ export default function BankAccounts() {
         </div>
 
         <div className="banking-company-currency">
-          <span>Functional Currency</span>
-
-          <strong>
-            {companyCurrency}
-          </strong>
+          <span>Workspace Currency</span>
+          <strong>{selectedCurrency}</strong>
         </div>
       </div>
 
@@ -612,84 +590,16 @@ export default function BankAccounts() {
 
       <section className="banking-kpi-grid">
         <div className="banking-kpi-card banking-kpi-primary">
-          <div className="banking-kpi-icon">
-            <Wallet size={21} />
-          </div>
-
-          <div>
-            <span>USD Bank Balance</span>
-
-            <strong>
-              USD{" "}
-              {formatMoney(
-                currencyBalances.USD
-              )}
-            </strong>
-
-            <small>
-              Across USD bank accounts
-            </small>
-          </div>
+          <div className="banking-kpi-icon"><Wallet size={21} /></div>
+          <div><span>{selectedCurrency} Bank Balance</span><strong>{selectedCurrency} {formatMoney(workspaceBalance)}</strong><small>Across {selectedCurrency} bank accounts</small></div>
         </div>
-
-
         <div className="banking-kpi-card">
-          <div className="banking-kpi-icon">
-            <Wallet size={21} />
-          </div>
-
-          <div>
-            <span>LRD Bank Balance</span>
-
-            <strong>
-              LRD{" "}
-              {formatMoney(
-                currencyBalances.LRD
-              )}
-            </strong>
-
-            <small>
-              Across LRD bank accounts
-            </small>
-          </div>
+          <div className="banking-kpi-icon banking-kpi-in"><Check size={21} /></div>
+          <div><span>Active Accounts</span><strong>{activeAccounts.length}</strong><small>Currently available for use</small></div>
         </div>
-
-
         <div className="banking-kpi-card">
-          <div className="banking-kpi-icon banking-kpi-in">
-            <Check size={21} />
-          </div>
-
-          <div>
-            <span>Active Accounts</span>
-
-            <strong>
-              {activeAccounts.length}
-            </strong>
-
-            <small>
-              Currently available for use
-            </small>
-          </div>
-        </div>
-
-
-        <div className="banking-kpi-card">
-          <div className="banking-kpi-icon">
-            <Building2 size={21} />
-          </div>
-
-          <div>
-            <span>Total Accounts</span>
-
-            <strong>
-              {accounts.length}
-            </strong>
-
-            <small>
-              Bank accounts registered
-            </small>
-          </div>
+          <div className="banking-kpi-icon"><Building2 size={21} /></div>
+          <div><span>Total Accounts</span><strong>{filteredAccounts.length}</strong><small>{selectedCurrency} bank accounts registered</small></div>
         </div>
       </section>
 
@@ -1273,8 +1183,9 @@ export default function BankAccounts() {
 
                   <select
                     name="currency"
-                    value={form.currency}
+                    value={editingAccount?.currency || selectedCurrency}
                     onChange={handleChange}
+                    disabled
                     required
                   >
                     {CURRENCIES.map(

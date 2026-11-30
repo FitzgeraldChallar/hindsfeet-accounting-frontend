@@ -57,7 +57,7 @@ function formatDate(value) {
 }
 
 export default function BankTransfers() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -75,6 +75,7 @@ export default function BankTransfers() {
     useState(false);
 
   const companyId = currentCompany?.id;
+  const selectedCurrency = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const loadData = async (showRefresh = false) => {
     if (!companyId) {
@@ -98,10 +99,10 @@ export default function BankTransfers() {
         transactionsResponse,
       ] = await Promise.all([
         api.get(
-          `/api/banking/accounts/?company=${companyId}`
+          `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
         ),
         api.get(
-          `/api/banking/transactions/?company=${companyId}&transaction_type=TRANSFER_OUT`
+          `/api/banking/transactions/?company=${companyId}&transaction_type=TRANSFER_OUT&currency=${selectedCurrency}`
         ),
       ]);
 
@@ -133,14 +134,14 @@ export default function BankTransfers() {
 
   useEffect(() => {
     loadData();
-  }, [companyId]);
+  }, [companyId, selectedCurrency]);
 
   const activeAccounts = useMemo(
     () =>
       accounts.filter(
-        (account) => account.is_active !== false
+        (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
       ),
-    [accounts]
+    [accounts, selectedCurrency]
   );
 
   const sourceAccount = useMemo(
@@ -462,9 +463,9 @@ export default function BankTransfers() {
         </div>
 
         <div className="bank-transfer-company-meta">
-          <span>Functional Currency</span>
+          <span>Workspace Currency</span>
           <strong>
-            {currentCompany.currency || "USD"}
+            {selectedCurrency}
           </strong>
         </div>
 

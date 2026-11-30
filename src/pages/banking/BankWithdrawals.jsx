@@ -33,9 +33,10 @@ const emptyForm = {
 
 
 export default function BankWithdrawals() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const companyId = currentCompany?.id;
+  const selectedCurrency = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const [accounts, setAccounts] = useState([]);
   const [accountingAccounts, setAccountingAccounts] =
@@ -113,13 +114,13 @@ export default function BankWithdrawals() {
           transactionsResponse,
         ] = await Promise.all([
           api.get(
-            `/api/banking/accounts/?company=${companyId}`
+            `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
           ),
           api.get(
-            `/api/accounting/accounts/?company=${companyId}`
+            `/api/accounting/accounts/?company=${companyId}&currency=${selectedCurrency}`
           ),
           api.get(
-            `/api/banking/transactions/?company=${companyId}`
+            `/api/banking/transactions/?company=${companyId}&currency=${selectedCurrency}`
           ),
         ]);
 
@@ -155,7 +156,7 @@ export default function BankWithdrawals() {
         setForm((current) => {
           if (
             current.bank_account ||
-            !bankAccounts.length
+            !bankAccounts.some((account) => String(account.currency || "USD").toUpperCase() === selectedCurrency)
           ) {
             return current;
           }
@@ -163,7 +164,7 @@ export default function BankWithdrawals() {
           return {
             ...current,
             bank_account: String(
-              bankAccounts[0].id
+              bankAccounts.find((account) => String(account.currency || "USD").toUpperCase() === selectedCurrency).id
             ),
           };
         });
@@ -183,7 +184,7 @@ export default function BankWithdrawals() {
         setRefreshing(false);
       }
     },
-    [companyId]
+    [companyId, selectedCurrency]
   );
 
 
@@ -195,22 +196,19 @@ export default function BankWithdrawals() {
   const activeAccounts = useMemo(
     () =>
       accounts.filter(
-        (account) =>
-          account.is_active !== false
+        (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
       ),
-    [accounts]
+    [accounts, selectedCurrency]
   );
 
 
   const selectedBankAccount = useMemo(() => {
     return (
       accounts.find(
-        (account) =>
-          String(account.id) ===
-          String(form.bank_account)
+        (account) => String(account.id) === String(form.bank_account) && String(account.currency || "USD").toUpperCase() === selectedCurrency
       ) || null
     );
-  }, [accounts, form.bank_account]);
+  }, [accounts, form.bank_account, selectedCurrency]);
 
 
   const withdrawalCurrency =
@@ -220,22 +218,18 @@ export default function BankWithdrawals() {
   const filteredCounterAccounts =
     useMemo(() => {
       return accountingAccounts.filter(
-        (account) =>
-          account.is_active !== false
+        (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
       );
-    }, [accountingAccounts]);
+    }, [accountingAccounts, selectedCurrency]);
 
 
   const filteredTransactions = useMemo(() => {
-    const query = search
-      .trim()
-      .toLowerCase();
+    const query = search.trim().toLowerCase();
+    const workspaceTransactions = transactions.filter((transaction) => String(transaction.currency || selectedCurrency).toUpperCase() === selectedCurrency);
 
-    if (!query) {
-      return transactions;
-    }
+    if (!query) return workspaceTransactions;
 
-    return transactions.filter(
+    return workspaceTransactions.filter(
       (transaction) => {
         return [
           transaction.bank_name,
@@ -255,11 +249,11 @@ export default function BankWithdrawals() {
           );
       }
     );
-  }, [transactions, search]);
+  }, [transactions, search, selectedCurrency]);
 
 
   const totalsByCurrency = useMemo(() => {
-    return transactions.reduce(
+    return transactions.filter((transaction) => String(transaction.currency || selectedCurrency).toUpperCase() === selectedCurrency).reduce(
       (totals, transaction) => {
         const account = accounts.find(
           (item) =>
@@ -269,8 +263,7 @@ export default function BankWithdrawals() {
             )
         );
 
-        const currency =
-          account?.currency || "USD";
+        const currency = String(transaction.currency || account?.currency || "USD").toUpperCase();
 
         const amount = Number(
           transaction.amount || 0
@@ -294,7 +287,7 @@ export default function BankWithdrawals() {
         LRD: 0,
       }
     );
-  }, [transactions, accounts]);
+  }, [transactions, accounts, selectedCurrency]);
 
 
   const today = new Date()
@@ -304,10 +297,9 @@ export default function BankWithdrawals() {
 
   const todayWithdrawals = useMemo(() => {
     return transactions.filter(
-      (transaction) =>
-        transaction.transaction_date === today
+      (transaction) => String(transaction.currency || selectedCurrency).toUpperCase() === selectedCurrency && transaction.transaction_date === today
     );
-  }, [transactions, today]);
+  }, [transactions, today, selectedCurrency]);
 
 
   const openCreateModal = () => {
@@ -611,11 +603,10 @@ export default function BankWithdrawals() {
         </div>
 
         <div className="banking-company-currency">
-          <span>Functional Currency</span>
+          <span>Workspace Currency</span>
 
           <strong>
-            {currentCompany?.currency ||
-              "USD"}
+            {selectedCurrency}
           </strong>
         </div>
       </div>
@@ -625,48 +616,13 @@ export default function BankWithdrawals() {
 
       <section className="banking-kpi-grid">
         <div className="banking-kpi-card banking-kpi-primary">
-          <div className="banking-kpi-icon banking-withdrawal-icon">
-            <ArrowUpRight size={21} />
-          </div>
-
+          <div className="banking-kpi-icon"><ArrowUpRight size={21} /></div>
           <div>
-            <span>USD Withdrawals</span>
-
-            <strong>
-              USD{" "}
-              {formatMoney(
-                totalsByCurrency.USD
-              )}
-            </strong>
-
-            <small>
-              Total USD withdrawals recorded
-            </small>
+            <span>{selectedCurrency} Withdrawals</span>
+            <strong>{selectedCurrency} {formatMoney(totalsByCurrency[selectedCurrency] || 0)}</strong>
+            <small>Total {selectedCurrency} withdrawals recorded</small>
           </div>
         </div>
-
-
-        <div className="banking-kpi-card">
-          <div className="banking-kpi-icon">
-            <ArrowUpRight size={21} />
-          </div>
-
-          <div>
-            <span>LRD Withdrawals</span>
-
-            <strong>
-              LRD{" "}
-              {formatMoney(
-                totalsByCurrency.LRD
-              )}
-            </strong>
-
-            <small>
-              Total LRD withdrawals recorded
-            </small>
-          </div>
-        </div>
-
 
         <div className="banking-kpi-card">
           <div className="banking-kpi-icon">

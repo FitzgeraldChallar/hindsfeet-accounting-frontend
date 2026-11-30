@@ -113,9 +113,10 @@ const transactionIcon = (type) => {
 };
 
 export default function BankTransactions() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const companyId = currentCompany?.id;
+  const selectedCurrency = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const [bankAccounts, setBankAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -125,8 +126,9 @@ export default function BankTransactions() {
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
-  const [currencyFilter, setCurrencyFilter] =
-    useState("ALL");
+  useEffect(() => {
+    setAccountFilter("ALL");
+  }, [selectedCurrency]);
   const [accountFilter, setAccountFilter] =
     useState("ALL");
   const [directionFilter, setDirectionFilter] =
@@ -159,10 +161,10 @@ export default function BankTransactions() {
         transactionsResponse,
       ] = await Promise.all([
         api.get(
-          `/api/banking/accounts/?company=${companyId}`
+          `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
         ),
         api.get(
-          `/api/banking/transactions/?company=${companyId}`
+          `/api/banking/transactions/?company=${companyId}&currency=${selectedCurrency}`
         ),
       ]);
 
@@ -193,7 +195,7 @@ export default function BankTransactions() {
 
   useEffect(() => {
     loadData();
-  }, [companyId]);
+  }, [companyId, selectedCurrency]);
 
   // ============================================================
   // ENRICH TRANSACTIONS
@@ -207,8 +209,7 @@ export default function BankTransactions() {
           Number(transaction.bank_account)
       );
 
-      const currency =
-        bankAccount?.currency || "USD";
+      const currency = String(transaction.currency || bankAccount?.currency || "USD").toUpperCase();
 
       const direction = transactionDirection(
         transaction.transaction_type
@@ -232,6 +233,7 @@ export default function BankTransactions() {
 
     return enrichedTransactions.filter(
       (transaction) => {
+        if (String(transaction.currency || "USD").toUpperCase() !== selectedCurrency) return false;
         const text = [
           transaction.reference,
           transaction.description,
@@ -256,9 +258,7 @@ export default function BankTransactions() {
             typeFilter;
 
         const matchesCurrency =
-          currencyFilter === "ALL" ||
-          transaction.currency ===
-            currencyFilter;
+          transaction.currency === selectedCurrency;
 
         const matchesAccount =
           accountFilter === "ALL" ||
@@ -295,7 +295,7 @@ export default function BankTransactions() {
     enrichedTransactions,
     search,
     typeFilter,
-    currencyFilter,
+    selectedCurrency,
     accountFilter,
     directionFilter,
     dateFrom,
@@ -366,7 +366,6 @@ export default function BankTransactions() {
   const clearFilters = () => {
     setSearch("");
     setTypeFilter("ALL");
-    setCurrencyFilter("ALL");
     setAccountFilter("ALL");
     setDirectionFilter("ALL");
     setDateFrom("");
@@ -376,7 +375,6 @@ export default function BankTransactions() {
   const hasFilters =
     search ||
     typeFilter !== "ALL" ||
-    currencyFilter !== "ALL" ||
     accountFilter !== "ALL" ||
     directionFilter !== "ALL" ||
     dateFrom ||
@@ -526,10 +524,10 @@ export default function BankTransactions() {
         <div className="bank-transactions-company-divider" />
 
         <div>
-          <span>Functional Currency</span>
+          <span>Workspace Currency</span>
 
           <strong>
-            {currentCompany?.currency || "USD"}
+            {selectedCurrency}
           </strong>
         </div>
 
@@ -600,17 +598,9 @@ export default function BankTransactions() {
           </div>
 
           <div>
-            <span>USD Inflows</span>
-
-            <strong>
-              $ {formatMoney(
-                totals.USD.inflow
-              )}
-            </strong>
-
-            <small>
-              Deposits, interest & transfers in
-            </small>
+            <span>{selectedCurrency} Inflows</span>
+            <strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].inflow)}</strong>
+            <small>Deposits, interest & transfers in</small>
           </div>
         </div>
 
@@ -620,17 +610,9 @@ export default function BankTransactions() {
           </div>
 
           <div>
-            <span>USD Outflows</span>
-
-            <strong>
-              $ {formatMoney(
-                totals.USD.outflow
-              )}
-            </strong>
-
-            <small>
-              Withdrawals, fees & transfers out
-            </small>
+            <span>{selectedCurrency} Outflows</span>
+            <strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].outflow)}</strong>
+            <small>Withdrawals, fees & transfers out</small>
           </div>
         </div>
 
@@ -640,13 +622,8 @@ export default function BankTransactions() {
           </div>
 
           <div>
-            <span>LRD Net Movement</span>
-
-            <strong>
-              L$ {formatMoney(
-                totals.LRD.net
-              )}
-            </strong>
+            <span>{selectedCurrency} Net Movement</span>
+            <strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].net)}</strong>
 
             <small>
               Inflows less outflows
@@ -662,85 +639,13 @@ export default function BankTransactions() {
       <div className="bank-transactions-summary-grid">
         <div className="bank-transactions-summary-card">
           <div className="bank-transactions-summary-header">
-            <div>
-              <span>USD ACTIVITY</span>
-              <h2>US Dollar</h2>
-            </div>
-
-            <div className="bank-transactions-summary-currency">
-              USD
-            </div>
+            <div><span>{selectedCurrency} ACTIVITY</span><h2>{selectedCurrency === "LRD" ? "Liberian Dollar" : "US Dollar"}</h2></div>
+            <div className="bank-transactions-summary-currency">{selectedCurrency}</div>
           </div>
-
           <div className="bank-transactions-summary-values">
-            <div>
-              <span>Inflows</span>
-              <strong>
-                $ {formatMoney(
-                  totals.USD.inflow
-                )}
-              </strong>
-            </div>
-
-            <div>
-              <span>Outflows</span>
-              <strong>
-                $ {formatMoney(
-                  totals.USD.outflow
-                )}
-              </strong>
-            </div>
-
-            <div>
-              <span>Net</span>
-              <strong>
-                $ {formatMoney(
-                  totals.USD.net
-                )}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="bank-transactions-summary-card">
-          <div className="bank-transactions-summary-header">
-            <div>
-              <span>LRD ACTIVITY</span>
-              <h2>Liberian Dollar</h2>
-            </div>
-
-            <div className="bank-transactions-summary-currency">
-              LRD
-            </div>
-          </div>
-
-          <div className="bank-transactions-summary-values">
-            <div>
-              <span>Inflows</span>
-              <strong>
-                L$ {formatMoney(
-                  totals.LRD.inflow
-                )}
-              </strong>
-            </div>
-
-            <div>
-              <span>Outflows</span>
-              <strong>
-                L$ {formatMoney(
-                  totals.LRD.outflow
-                )}
-              </strong>
-            </div>
-
-            <div>
-              <span>Net</span>
-              <strong>
-                L$ {formatMoney(
-                  totals.LRD.net
-                )}
-              </strong>
-            </div>
+            <div><span>Inflows</span><strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].inflow)}</strong></div>
+            <div><span>Outflows</span><strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].outflow)}</strong></div>
+            <div><span>Net</span><strong>{selectedCurrency === "LRD" ? "L$" : "$"} {formatMoney(totals[selectedCurrency].net)}</strong></div>
           </div>
         </div>
       </div>
@@ -821,31 +726,6 @@ export default function BankTransactions() {
 
               <option value="ADJUSTMENT">
                 Adjustments
-              </option>
-            </select>
-
-            <ChevronDown size={15} />
-          </div>
-
-          <div className="bank-transactions-filter">
-            <select
-              value={currencyFilter}
-              onChange={(event) =>
-                setCurrencyFilter(
-                  event.target.value
-                )
-              }
-            >
-              <option value="ALL">
-                All currencies
-              </option>
-
-              <option value="USD">
-                USD
-              </option>
-
-              <option value="LRD">
-                LRD
               </option>
             </select>
 

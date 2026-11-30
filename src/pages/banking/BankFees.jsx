@@ -56,7 +56,7 @@ function formatDate(value) {
 }
 
 export default function BankFees() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const [accounts, setAccounts] = useState([]);
   const [expenseAccounts, setExpenseAccounts] = useState([]);
@@ -75,6 +75,7 @@ export default function BankFees() {
     useState(false);
 
   const companyId = currentCompany?.id;
+  const selectedCurrency = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const loadData = async (showRefresh = false) => {
     if (!companyId) {
@@ -100,13 +101,13 @@ export default function BankFees() {
         transactionsResponse,
       ] = await Promise.all([
         api.get(
-          `/api/banking/accounts/?company=${companyId}`
+          `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
         ),
         api.get(
-          `/api/accounting/accounts/?company=${companyId}`
+          `/api/accounting/accounts/?company=${companyId}&currency=${selectedCurrency}`
         ),
         api.get(
-          `/api/banking/transactions/?company=${companyId}&transaction_type=BANK_FEE`
+          `/api/banking/transactions/?company=${companyId}&transaction_type=BANK_FEE&currency=${selectedCurrency}`
         ),
       ]);
 
@@ -133,7 +134,7 @@ export default function BankFees() {
         accountingList.filter(
           (account) =>
             account.account_type === "EXPENSE" &&
-            account.is_active !== false
+            account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
         )
       );
       setTransactions(transactionList);
@@ -151,14 +152,14 @@ export default function BankFees() {
 
   useEffect(() => {
     loadData();
-  }, [companyId]);
+  }, [companyId, selectedCurrency]);
 
   const activeAccounts = useMemo(
     () =>
       accounts.filter(
-        (account) => account.is_active !== false
+        (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === selectedCurrency
       ),
-    [accounts]
+    [accounts, selectedCurrency]
   );
 
   const selectedBankAccount = useMemo(
@@ -194,35 +195,12 @@ export default function BankFees() {
     selectedBankAccount &&
     feeAmount > availableBalance;
 
-  const currencyTotals = useMemo(() => {
-    return CURRENCIES.reduce(
-      (result, currency) => {
-        result[currency] = transactions
-          .filter((transaction) => {
-            const account =
-              accounts.find(
-                (item) =>
-                  item.id ===
-                  transaction.bank_account
-              );
-
-            return account?.currency === currency;
-          })
-          .reduce(
-            (total, transaction) =>
-              total +
-              Number(transaction.amount || 0),
-            0
-          );
-
-        return result;
-      },
-      {
-        USD: 0,
-        LRD: 0,
-      }
-    );
-  }, [transactions, accounts]);
+  const workspaceFeeTotal = useMemo(
+    () => transactions
+      .filter((transaction) => String(transaction.currency || selectedCurrency).toUpperCase() === selectedCurrency)
+      .reduce((total, transaction) => total + Number(transaction.amount || 0), 0),
+    [transactions, selectedCurrency]
+  );
 
   const canSubmit =
     Boolean(companyId) &&
@@ -428,7 +406,7 @@ export default function BankFees() {
         </div>
 
         <div className="bank-fees-company-meta">
-          <span>Functional Currency</span>
+          <span>Workspace Currency</span>
           <strong>
             {currentCompany.currency || "USD"}
           </strong>
@@ -465,35 +443,8 @@ export default function BankFees() {
       {/* CURRENCY SUMMARY */}
       <div className="bank-fees-summary-grid">
         <div className="bank-fees-summary-card">
-          <div className="bank-fees-summary-icon">
-            <ReceiptText size={20} />
-          </div>
-
-          <div>
-            <span>USD Bank Fees</span>
-            <strong>
-              $
-              {formatMoney(
-                currencyTotals.USD
-              )}
-            </strong>
-          </div>
-        </div>
-
-        <div className="bank-fees-summary-card">
-          <div className="bank-fees-summary-icon">
-            <ReceiptText size={20} />
-          </div>
-
-          <div>
-            <span>LRD Bank Fees</span>
-            <strong>
-              L$
-              {formatMoney(
-                currencyTotals.LRD
-              )}
-            </strong>
-          </div>
+          <div className="bank-fees-summary-icon"><ReceiptText size={20} /></div>
+          <div><span>{selectedCurrency} Bank Fees</span><strong>{getCurrencySymbol(selectedCurrency)}{formatMoney(workspaceFeeTotal)}</strong></div>
         </div>
       </div>
 

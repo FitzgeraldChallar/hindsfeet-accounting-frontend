@@ -586,7 +586,7 @@ function RecordInterestModal({
    ============================================================ */
 
 export default function BankInterest() {
-  const { currentCompany } =
+  const { currentCompany, workspaceCurrency } =
     useCompany();
 
   const companyId =
@@ -595,6 +595,7 @@ export default function BankInterest() {
   const companyCurrency =
     currentCompany?.currency ||
     "USD";
+  const selectedCurrency = String(workspaceCurrency || companyCurrency).toUpperCase();
 
   const [bankAccounts, setBankAccounts] =
     useState([]);
@@ -617,18 +618,12 @@ export default function BankInterest() {
   const [search, setSearch] =
     useState("");
 
-  const [currencyFilter, setCurrencyFilter] =
-    useState("ALL");
-
   const [bankFilter, setBankFilter] =
     useState("ALL");
 
-  const [chartCurrency, setChartCurrency] =
-    useState(
-      companyCurrency === "LRD"
-        ? "LRD"
-        : "USD"
-    );
+  useEffect(() => {
+    setBankFilter("ALL");
+  }, [selectedCurrency]);
 
   const [showModal, setShowModal] =
     useState(false);
@@ -665,15 +660,15 @@ export default function BankInterest() {
           transactionsResponse,
         ] = await Promise.all([
           api.get(
-            `/api/banking/accounts/?company=${companyId}`
+            `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
           ),
 
           api.get(
-            `/api/accounting/accounts/?company=${companyId}`
+            `/api/accounting/accounts/?company=${companyId}&currency=${selectedCurrency}`
           ),
 
           api.get(
-            `/api/banking/transactions/?company=${companyId}&transaction_type=INTEREST`
+            `/api/banking/transactions/?company=${companyId}&transaction_type=INTEREST&currency=${selectedCurrency}`
           ),
         ]);
 
@@ -710,7 +705,7 @@ export default function BankInterest() {
         setRefreshing(false);
       }
     },
-    [companyId]
+    [companyId, selectedCurrency]
   );
 
   useEffect(() => {
@@ -740,7 +735,7 @@ export default function BankInterest() {
             bankAccount,
 
             currency:
-              bankAccount?.currency ||
+              transaction.currency || bankAccount?.currency ||
               companyCurrency,
 
             bankName:
@@ -756,11 +751,12 @@ export default function BankInterest() {
               "",
           };
         }
-      );
+      ).filter((transaction) => String(transaction.currency || "USD").toUpperCase() === selectedCurrency);
     }, [
       transactions,
       bankAccounts,
       companyCurrency,
+      selectedCurrency,
     ]);
 
   /* ==========================================================
@@ -855,7 +851,7 @@ export default function BankInterest() {
           .filter(
             (transaction) =>
               transaction.currency ===
-                chartCurrency &&
+                selectedCurrency &&
               monthKey(
                 transaction.transaction_date
               ) === month.key
@@ -870,7 +866,7 @@ export default function BankInterest() {
     );
   }, [
     enrichedTransactions,
-    chartCurrency,
+    selectedCurrency,
   ]);
 
   /* ==========================================================
@@ -901,11 +897,7 @@ export default function BankInterest() {
                 .includes(q)
             );
 
-          const matchesCurrency =
-            currencyFilter ===
-              "ALL" ||
-            transaction.currency ===
-              currencyFilter;
+          const matchesCurrency = String(transaction.currency || "USD").toUpperCase() === selectedCurrency;
 
           const matchesBank =
             bankFilter === "ALL" ||
@@ -932,7 +924,7 @@ export default function BankInterest() {
     }, [
       enrichedTransactions,
       search,
-      currencyFilter,
+      selectedCurrency,
       bankFilter,
     ]);
 
@@ -1150,42 +1142,15 @@ export default function BankInterest() {
           <div className="interest-kpi-grid">
             <Kpi
               icon={Wallet}
-              label="USD Interest"
-              value={money(
-                currencyTotals.USD,
-                "USD"
-              )}
-              note="Posted USD interest income"
-            />
-
-            <Kpi
-              icon={Wallet}
-              label="LRD Interest"
-              value={money(
-                currencyTotals.LRD,
-                "LRD"
-              )}
-              note="Posted LRD interest income"
+              label={`${selectedCurrency} Interest`}
+              value={money(currencyTotals[selectedCurrency] || 0, selectedCurrency)}
+              note={`Posted ${selectedCurrency} interest income`}
             />
 
             <Kpi
               icon={CalendarDays}
               label="This Month"
-              value={
-                <span className="interest-kpi-multi">
-                  USD{" "}
-                  {money(
-                    monthTotals.USD,
-                    "USD"
-                  )}
-                  <br />
-                  LRD{" "}
-                  {money(
-                    monthTotals.LRD,
-                    "LRD"
-                  )}
-                </span>
-              }
+              value={money(monthTotals[selectedCurrency] || 0, selectedCurrency)}
               note="Posted interest this month"
             />
 
@@ -1233,29 +1198,8 @@ export default function BankInterest() {
             </div>
 
             <div>
-              <span>
-                USD Interest
-              </span>
-
-              <strong>
-                {money(
-                  currencyTotals.USD,
-                  "USD"
-                )}
-              </strong>
-            </div>
-
-            <div>
-              <span>
-                LRD Interest
-              </span>
-
-              <strong>
-                {money(
-                  currencyTotals.LRD,
-                  "LRD"
-                )}
-              </strong>
+              <span>{selectedCurrency} Interest</span>
+              <strong>{money(currencyTotals[selectedCurrency] || 0, selectedCurrency)}</strong>
             </div>
           </div>
 
@@ -1277,46 +1221,14 @@ export default function BankInterest() {
                 </div>
 
                 <div className="interest-chart-controls">
-                  <button
-                    type="button"
-                    className={
-                      chartCurrency ===
-                      "USD"
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() =>
-                      setChartCurrency(
-                        "USD"
-                      )
-                    }
-                  >
-                    USD
-                  </button>
-
-                  <button
-                    type="button"
-                    className={
-                      chartCurrency ===
-                      "LRD"
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() =>
-                      setChartCurrency(
-                        "LRD"
-                      )
-                    }
-                  >
-                    LRD
-                  </button>
+                  <span className="interest-chart-label">{selectedCurrency}</span>
                 </div>
               </div>
 
               <div className="interest-chart-label">
                 Showing{" "}
                 <strong>
-                  {chartCurrency}
+                  {selectedCurrency}
                 </strong>{" "}
                 interest income
               </div>
@@ -1387,7 +1299,7 @@ export default function BankInterest() {
                         formatter={(value) =>
                           money(
                             value,
-                            chartCurrency
+                            selectedCurrency
                           )
                         }
                       />
@@ -1404,8 +1316,8 @@ export default function BankInterest() {
                 </div>
               ) : (
                 <Empty
-                  title={`No ${chartCurrency} interest activity yet`}
-                  text={`Posted ${chartCurrency} interest will appear here.`}
+                  title={`No ${selectedCurrency} interest activity yet`}
+                  text={`Posted ${selectedCurrency} interest will appear here.`}
                 />
               )}
             </section>
@@ -1609,32 +1521,6 @@ export default function BankInterest() {
                 </select>
               </div>
 
-              <div className="interest-filter">
-                <Wallet size={15} />
-
-                <select
-                  value={
-                    currencyFilter
-                  }
-                  onChange={(e) =>
-                    setCurrencyFilter(
-                      e.target.value
-                    )
-                  }
-                >
-                  <option value="ALL">
-                    All Currencies
-                  </option>
-
-                  <option value="USD">
-                    USD
-                  </option>
-
-                  <option value="LRD">
-                    LRD
-                  </option>
-                </select>
-              </div>
             </div>
 
             {!filtered.length ? (
@@ -1796,27 +1682,7 @@ export default function BankInterest() {
               </span>
 
               <div className="interest-footer-totals">
-                {filteredTotals.USD >
-                  0 && (
-                  <strong>
-                    USD{" "}
-                    {money(
-                      filteredTotals.USD,
-                      "USD"
-                    )}
-                  </strong>
-                )}
-
-                {filteredTotals.LRD >
-                  0 && (
-                  <strong>
-                    LRD{" "}
-                    {money(
-                      filteredTotals.LRD,
-                      "LRD"
-                    )}
-                  </strong>
-                )}
+                <strong>{selectedCurrency} {money(filteredTotals[selectedCurrency] || 0, selectedCurrency)}</strong>
               </div>
             </div>
           </section>

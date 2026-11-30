@@ -73,7 +73,7 @@ function getTransactionCurrency(transaction, accounts) {
 }
 
 export default function BankingDashboard() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -82,9 +82,8 @@ export default function BankingDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const [chartCurrency, setChartCurrency] = useState("USD");
-
   const companyId = currentCompany?.id;
+  const selectedCurrency = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const loadBankingData = async (showRefresh = false) => {
     if (!companyId) {
@@ -106,10 +105,10 @@ export default function BankingDashboard() {
       const [accountsResponse, transactionsResponse] =
         await Promise.all([
           api.get(
-            `/api/banking/accounts/?company=${companyId}`
+            `/api/banking/accounts/?company=${companyId}&currency=${selectedCurrency}`
           ),
           api.get(
-            `/api/banking/transactions/?company=${companyId}`
+            `/api/banking/transactions/?company=${companyId}&currency=${selectedCurrency}`
           ),
         ]);
 
@@ -138,108 +137,55 @@ export default function BankingDashboard() {
 
   useEffect(() => {
     loadBankingData();
-  }, [companyId]);
+  }, [companyId, selectedCurrency]);
 
   const activeAccounts = useMemo(
-    () =>
-      accounts.filter(
-        (account) => account.is_active !== false
-      ),
-    [accounts]
+    () => accounts.filter(
+      (account) => account.is_active !== false &&
+        String(account.currency || "USD").toUpperCase() === selectedCurrency
+    ),
+    [accounts, selectedCurrency]
   );
 
-  const currencyBalances = useMemo(() => {
-    return CURRENCIES.reduce(
-      (result, currency) => {
-        result[currency] = activeAccounts
-          .filter(
-            (account) => account.currency === currency
-          )
-          .reduce(
-            (total, account) =>
-              total +
-              Number(
-                account.bank_account_balance || 0
-              ),
-            0
-          );
-
-        return result;
-      },
-      {
-        USD: 0,
-        LRD: 0,
-      }
-    );
-  }, [activeAccounts]);
+  const workspaceBalance = useMemo(
+    () => activeAccounts.reduce(
+      (total, account) => total + Number(account.bank_account_balance || 0),
+      0
+    ),
+    [activeAccounts]
+  );
 
   const transactionCurrencyData = useMemo(() => {
     return transactions.map((transaction) => ({
       ...transaction,
-      currency: getTransactionCurrency(
-        transaction,
-        accounts
-      ),
+      currency: String(transaction.currency || getTransactionCurrency(transaction, accounts)).toUpperCase(),
       direction: getTransactionDirection(
         transaction.transaction_type
       ),
     }));
   }, [transactions, accounts]);
 
-  const currencyInflows = useMemo(() => {
-    return CURRENCIES.reduce(
-      (result, currency) => {
-        result[currency] = transactionCurrencyData
-          .filter(
-            (transaction) =>
-              transaction.currency === currency &&
-              transaction.direction === "in"
-          )
-          .reduce(
-            (total, transaction) =>
-              total + Number(transaction.amount || 0),
-            0
-          );
+  const workspaceTransactions = useMemo(
+    () => transactionCurrencyData.filter(
+      (transaction) => transaction.currency === selectedCurrency
+    ),
+    [transactionCurrencyData, selectedCurrency]
+  );
 
-        return result;
-      },
-      {
-        USD: 0,
-        LRD: 0,
-      }
-    );
-  }, [transactionCurrencyData]);
+  const workspaceInflows = useMemo(
+    () => workspaceTransactions.filter((transaction) => transaction.direction === "in")
+      .reduce((total, transaction) => total + Number(transaction.amount || 0), 0),
+    [workspaceTransactions]
+  );
 
-  const currencyOutflows = useMemo(() => {
-    return CURRENCIES.reduce(
-      (result, currency) => {
-        result[currency] = transactionCurrencyData
-          .filter(
-            (transaction) =>
-              transaction.currency === currency &&
-              transaction.direction === "out"
-          )
-          .reduce(
-            (total, transaction) =>
-              total + Number(transaction.amount || 0),
-            0
-          );
-
-        return result;
-      },
-      {
-        USD: 0,
-        LRD: 0,
-      }
-    );
-  }, [transactionCurrencyData]);
+  const workspaceOutflows = useMemo(
+    () => workspaceTransactions.filter((transaction) => transaction.direction === "out")
+      .reduce((total, transaction) => total + Number(transaction.amount || 0), 0),
+    [workspaceTransactions]
+  );
 
   const chartData = useMemo(() => {
-    const currencyTransactions =
-      transactionCurrencyData.filter(
-        (transaction) =>
-          transaction.currency === chartCurrency
-      );
+    const currencyTransactions = workspaceTransactions;
 
     const grouped = {};
 
@@ -275,14 +221,11 @@ export default function BankingDashboard() {
         ...item,
         label: formatDate(item.date),
       }));
-  }, [
-    transactionCurrencyData,
-    chartCurrency,
-  ]);
+  }, [workspaceTransactions]);
 
   const recentTransactions = useMemo(
     () =>
-      [...transactionCurrencyData]
+      [...workspaceTransactions]
         .sort((a, b) => {
           const first = new Date(
             a.transaction_date
@@ -295,7 +238,7 @@ export default function BankingDashboard() {
           return second - first;
         })
         .slice(0, 8),
-    [transactionCurrencyData]
+    [workspaceTransactions]
   );
 
   const getAccountName = (accountId) => {
@@ -383,10 +326,8 @@ export default function BankingDashboard() {
         </div>
 
         <div className="bank-company-meta">
-          <span>Functional Currency</span>
-          <strong>
-            {currentCompany.currency || "USD"}
-          </strong>
+          <span>Workspace Currency</span>
+          <strong>{selectedCurrency}</strong>
         </div>
 
         <div className="bank-company-meta">
@@ -406,113 +347,25 @@ export default function BankingDashboard() {
       {/* ================================================== */}
 
       <div className="bank-dashboard-balance-grid">
-        {CURRENCIES.map((currency) => (
-          <div
-            key={currency}
-            className="bank-dashboard-balance-card"
-          >
-            <div className="bank-dashboard-card-top">
-              <div>
-                <span>
-                  {currency} Bank Balance
-                </span>
-
-                <h2>
-                  {getCurrencySymbol(currency)}
-                  {formatMoney(
-                    currencyBalances[currency]
-                  )}
-                </h2>
-              </div>
-
-              <div className="bank-dashboard-card-icon">
-                <Wallet size={21} />
-              </div>
+        <div className="bank-dashboard-balance-card">
+          <div className="bank-dashboard-card-top">
+            <div>
+              <span>{selectedCurrency} Bank Balance</span>
+              <h2>{getCurrencySymbol(selectedCurrency)}{formatMoney(workspaceBalance)}</h2>
             </div>
-
-            <div className="bank-dashboard-card-footer">
-              <span>
-                {
-                  activeAccounts.filter(
-                    (account) =>
-                      account.currency === currency
-                  ).length
-                }{" "}
-                active{" "}
-                {currency} account
-                {activeAccounts.filter(
-                  (account) =>
-                    account.currency === currency
-                ).length !== 1
-                  ? "s"
-                  : ""}
-              </span>
-            </div>
+            <div className="bank-dashboard-card-icon"><Wallet size={21} /></div>
           </div>
-        ))}
-
-        <div className="bank-dashboard-stat-card">
-          <div className="bank-dashboard-stat-icon">
-            <ArrowDownLeft size={20} />
-          </div>
-
-          <div>
-            <span>USD Inflows</span>
-            <strong>
-              $
-              {formatMoney(
-                currencyInflows.USD
-              )}
-            </strong>
+          <div className="bank-dashboard-card-footer">
+            <span>{activeAccounts.length} active {selectedCurrency} account{activeAccounts.length === 1 ? "" : "s"}</span>
           </div>
         </div>
-
         <div className="bank-dashboard-stat-card">
-          <div className="bank-dashboard-stat-icon">
-            <ArrowUpRight size={20} />
-          </div>
-
-          <div>
-            <span>LRD Inflows</span>
-            <strong>
-              L$
-              {formatMoney(
-                currencyInflows.LRD
-              )}
-            </strong>
-          </div>
+          <div className="bank-dashboard-stat-icon"><ArrowDownLeft size={20} /></div>
+          <div><span>{selectedCurrency} Inflows</span><strong>{getCurrencySymbol(selectedCurrency)}{formatMoney(workspaceInflows)}</strong></div>
         </div>
-
         <div className="bank-dashboard-stat-card">
-          <div className="bank-dashboard-stat-icon">
-            <ArrowUpRight size={20} />
-          </div>
-
-          <div>
-            <span>USD Outflows</span>
-            <strong>
-              $
-              {formatMoney(
-                currencyOutflows.USD
-              )}
-            </strong>
-          </div>
-        </div>
-
-        <div className="bank-dashboard-stat-card">
-          <div className="bank-dashboard-stat-icon">
-            <ArrowDownLeft size={20} />
-          </div>
-
-          <div>
-            <span>LRD Outflows</span>
-            <strong>
-              L$
-              {formatMoney(
-                currencyOutflows.LRD
-              )}
-            </strong>
-          </div>
+          <div className="bank-dashboard-stat-icon"><ArrowUpRight size={20} /></div>
+          <div><span>{selectedCurrency} Outflows</span><strong>{getCurrencySymbol(selectedCurrency)}{formatMoney(workspaceOutflows)}</strong></div>
         </div>
       </div>
 
@@ -613,24 +466,7 @@ export default function BankingDashboard() {
             </p>
           </div>
 
-          <div className="bank-currency-switcher">
-            {CURRENCIES.map((currency) => (
-              <button
-                key={currency}
-                type="button"
-                className={
-                  chartCurrency === currency
-                    ? "active"
-                    : ""
-                }
-                onClick={() =>
-                  setChartCurrency(currency)
-                }
-              >
-                {currency}
-              </button>
-            ))}
-          </div>
+<span className="bank-account-currency">{selectedCurrency}</span>
         </div>
 
         <div className="bank-dashboard-chart-card">
@@ -638,7 +474,7 @@ export default function BankingDashboard() {
             <div className="bank-dashboard-chart-empty">
               <ArrowRightLeft size={24} />
               <p>
-                No {chartCurrency} banking
+                No {selectedCurrency} banking
                 activity available yet.
               </p>
             </div>
@@ -678,7 +514,7 @@ export default function BankingDashboard() {
                   axisLine={false}
                   tickFormatter={(value) =>
                     `${getCurrencySymbol(
-                      chartCurrency
+                      selectedCurrency
                     )}${Number(
                       value
                     ).toLocaleString()}`
@@ -688,7 +524,7 @@ export default function BankingDashboard() {
                 <Tooltip
                   formatter={(value, name) => [
                     `${getCurrencySymbol(
-                      chartCurrency
+                      selectedCurrency
                     )}${formatMoney(value)}`,
                     name === "inflows"
                       ? "Inflows"

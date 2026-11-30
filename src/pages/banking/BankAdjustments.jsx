@@ -61,9 +61,10 @@ const getAccountLabel = (account) => {
 };
 
 export default function BankAdjustments() {
-  const { currentCompany } = useCompany();
+  const { currentCompany, workspaceCurrency } = useCompany();
 
   const companyId = currentCompany?.id;
+  const workspaceCode = String(workspaceCurrency || currentCompany?.currency || "USD").toUpperCase();
 
   const [bankAccounts, setBankAccounts] = useState([]);
   const [accountingAccounts, setAccountingAccounts] = useState([]);
@@ -79,7 +80,6 @@ export default function BankAdjustments() {
 
   const [search, setSearch] = useState("");
   const [directionFilter, setDirectionFilter] = useState("ALL");
-  const [currencyFilter, setCurrencyFilter] = useState("ALL");
 
   const [selectedAdjustment, setSelectedAdjustment] = useState(null);
 
@@ -106,13 +106,13 @@ export default function BankAdjustments() {
         transactionsResponse,
       ] = await Promise.all([
         api.get(
-          `/api/banking/accounts/?company=${companyId}`
+          `/api/banking/accounts/?company=${companyId}&currency=${workspaceCode}`
         ),
         api.get(
-          `/api/accounting/accounts/?company=${companyId}`
+          `/api/accounting/accounts/?company=${companyId}&currency=${workspaceCode}`
         ),
         api.get(
-          `/api/banking/transactions/?company=${companyId}&transaction_type=ADJUSTMENT`
+          `/api/banking/transactions/?company=${companyId}&transaction_type=ADJUSTMENT&currency=${workspaceCode}`
         ),
       ]);
 
@@ -148,23 +148,19 @@ export default function BankAdjustments() {
 
   useEffect(() => {
     loadData();
-  }, [companyId]);
+  }, [companyId, workspaceCode]);
 
   // ============================================================
   // ACCOUNT FILTERS
   // ============================================================
 
-  const activeBankAccounts = useMemo(() => {
-    return bankAccounts.filter(
-      (account) => account.is_active !== false
-    );
-  }, [bankAccounts]);
+  const activeBankAccounts = useMemo(() => bankAccounts.filter(
+    (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === workspaceCode
+  ), [bankAccounts, workspaceCode]);
 
-  const activeAccountingAccounts = useMemo(() => {
-    return accountingAccounts.filter(
-      (account) => account.is_active !== false
-    );
-  }, [accountingAccounts]);
+  const activeAccountingAccounts = useMemo(() => accountingAccounts.filter(
+    (account) => account.is_active !== false && String(account.currency || "USD").toUpperCase() === workspaceCode
+  ), [accountingAccounts, workspaceCode]);
 
   // ============================================================
   // SELECTED BANK ACCOUNT
@@ -324,8 +320,8 @@ export default function BankAdjustments() {
           Number(transaction.bank_account)
       );
 
-      const currency =
-        bankAccount?.currency || "USD";
+      const currency = String(transaction.currency || bankAccount?.currency || "USD").toUpperCase();
+      if (currency !== workspaceCode) return false;
 
       const text = [
         transaction.reference,
@@ -343,9 +339,7 @@ export default function BankAdjustments() {
       const matchesSearch =
         !query || text.includes(query);
 
-      const matchesCurrency =
-        currencyFilter === "ALL" ||
-        currency === currencyFilter;
+      const matchesCurrency = currency === workspaceCode;
 
       /*
        * The current BankTransaction model does not store
@@ -371,7 +365,7 @@ export default function BankAdjustments() {
     bankAccounts,
     search,
     directionFilter,
-    currencyFilter,
+    workspaceCode,
   ]);
 
   // ============================================================
@@ -504,7 +498,6 @@ export default function BankAdjustments() {
   const clearFilters = () => {
     setSearch("");
     setDirectionFilter("ALL");
-    setCurrencyFilter("ALL");
   };
 
   // ============================================================
@@ -569,9 +562,9 @@ export default function BankAdjustments() {
         <div className="bank-adjustments-company-divider" />
 
         <div>
-          <span>Functional Currency</span>
+          <span>Workspace Currency</span>
           <strong>
-            {currentCompany?.currency || "USD"}
+            {workspaceCode}
           </strong>
         </div>
 
@@ -630,9 +623,9 @@ export default function BankAdjustments() {
           <div>
             <span>Total Adjustments</span>
             <strong>
-              {adjustments.length}
+              {filteredAdjustments.length}
             </strong>
-            <small>All currencies</small>
+            <small>{workspaceCode} workspace</small>
           </div>
         </div>
 
@@ -642,25 +635,9 @@ export default function BankAdjustments() {
           </div>
 
           <div>
-            <span>USD Adjustments</span>
-            <strong>
-              {currencyTotals.USD.count}
-            </strong>
-            <small>USD bank accounts</small>
-          </div>
-        </div>
-
-        <div className="bank-adjustments-kpi-card">
-          <div className="bank-adjustments-kpi-icon navy">
-            <Landmark size={19} />
-          </div>
-
-          <div>
-            <span>LRD Adjustments</span>
-            <strong>
-              {currencyTotals.LRD.count}
-            </strong>
-            <small>LRD bank accounts</small>
+            <span>{workspaceCode} Adjustments</span>
+            <strong>{currencyTotals[workspaceCode]?.count || 0}</strong>
+            <small>{workspaceCode} bank accounts</small>
           </div>
         </div>
 
@@ -1067,25 +1044,6 @@ export default function BankAdjustments() {
 
           <div className="bank-adjustments-filter">
             <select
-              value={currencyFilter}
-              onChange={(event) =>
-                setCurrencyFilter(
-                  event.target.value
-                )
-              }
-            >
-              <option value="ALL">
-                All currencies
-              </option>
-              <option value="USD">USD</option>
-              <option value="LRD">LRD</option>
-            </select>
-
-            <ChevronDown size={16} />
-          </div>
-
-          <div className="bank-adjustments-filter">
-            <select
               value={directionFilter}
               onChange={(event) =>
                 setDirectionFilter(
@@ -1108,7 +1066,6 @@ export default function BankAdjustments() {
           </div>
 
           {(search ||
-            currencyFilter !== "ALL" ||
             directionFilter !== "ALL") && (
             <button
               type="button"
