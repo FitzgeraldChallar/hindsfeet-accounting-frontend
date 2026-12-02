@@ -53,6 +53,10 @@ const BUSINESS_TYPES = [
     label: "Laboratory / Healthcare",
   },
   {
+    value: "HOSPITAL",
+    label: "Hospital",
+  },
+  {
     value: "OTHER",
     label: "Other",
   },

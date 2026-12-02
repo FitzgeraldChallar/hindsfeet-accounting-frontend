@@ -27,6 +27,7 @@ import Banking from "./pages/Banking";
 import Accounting from "./pages/Accounting";
 import Payroll from "./pages/Payroll";
 import GasOperations from "./pages/GasOperations";
+import HospitalBilling from "./pages/HospitalBilling";
 
 
 import Reports from "./pages/Reports";
@@ -242,6 +243,20 @@ export default function App() {
               path="/payroll"
               element={
                 <FeatureRoute feature="payroll"><Payroll /></FeatureRoute>
+              }
+            />
+
+
+            {/* ==================================================
+                HOSPITAL BILLING & INSURANCE
+            ================================================== */}
+
+            <Route
+              path="/hospital-billing/*"
+              element={
+                <FeatureRoute feature="hospital_billing" hospitalOnly>
+                  <HospitalBilling />
+                </FeatureRoute>
               }
             />
 

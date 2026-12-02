@@ -19,6 +19,7 @@ import {
   Gauge,
   LifeBuoy,
   UserRoundCog,
+  HeartPulse,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -178,6 +179,13 @@ const navigation = [
     gasOnly: true,
   },
   {
+    label: "Hospital Billing",
+    feature: "hospital_billing",
+    hospitalOnly: true,
+    icon: HeartPulse,
+    path: "/hospital-billing",
+  },
+  {
     label: "Reports",
     feature: "standard_reports",
     icon: FileBarChart,
@@ -221,10 +229,14 @@ const navigation = [
   },
 ];
 
-function SidebarItem({ item, isGasStation, features, subscriptionActive }) {
+function SidebarItem({ item, isGasStation, isHospitalCustom, features, subscriptionActive }) {
   const [open, setOpen] = useState(false);
 
   if (item.gasOnly && !isGasStation) {
+    return null;
+  }
+
+  if (item.hospitalOnly && !isHospitalCustom) {
     return null;
   }
 
@@ -235,6 +247,7 @@ function SidebarItem({ item, isGasStation, features, subscriptionActive }) {
   const visibleChildren = item.children?.filter(
     (child) =>
       (!child.gasOnly || isGasStation) &&
+      (!child.hospitalOnly || isHospitalCustom) &&
       (!child.feature || (subscriptionActive && features?.[child.feature]))
   );
 
@@ -311,6 +324,11 @@ export default function Sidebar() {
   const isGasStation =
     String(currentCompany?.business_type || "").toUpperCase() ===
     "GAS_STATION";
+  const isHospitalCustom =
+    String(currentCompany?.business_type || "").toUpperCase() === "HOSPITAL" &&
+    String(subscription?.plan_code || "").toUpperCase() === "CUSTOM" &&
+    subscriptionActive &&
+    Boolean(subscriptionFeatures?.hospital_billing);
 
   const visibleNavigation = navigation.filter(
     (item) => !item.gasOnly || isGasStation
@@ -337,6 +355,7 @@ export default function Sidebar() {
             key={item.label}
             item={item}
             isGasStation={isGasStation}
+            isHospitalCustom={isHospitalCustom}
             features={subscriptionFeatures}
             subscriptionActive={subscriptionActive}
           />

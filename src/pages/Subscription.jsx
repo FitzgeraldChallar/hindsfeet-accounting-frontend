@@ -21,6 +21,7 @@ const FEATURE_LABELS = {
   advanced_bi: "Advanced business intelligence",
   gas_operations: "Gas operations",
   lra_tax_automation: "LRA payroll tax automation",
+  hospital_billing: "Hospital billing & insurance management",
   enhanced_support: "Enhanced support",
 };
 
@@ -63,8 +64,14 @@ export default function Subscription() {
           </div>
           <h2>{subscription?.plan_name || "No subscription"}</h2>
           <div className="subscription-price">
-            {subscription?.monthly_price != null ? `$${Number(subscription.monthly_price).toLocaleString("en-US")}` : "—"}
-            <span>/ month</span>
+            {subscription?.plan_code === "CUSTOM"
+              ? (subscription?.payment_amount != null
+                  ? `$${Number(subscription.payment_amount).toLocaleString("en-US")}`
+                  : "Custom pricing")
+              : subscription?.monthly_price != null
+                ? `$${Number(subscription.monthly_price).toLocaleString("en-US")}`
+                : "—"}
+            {subscription?.plan_code !== "CUSTOM" && <span>/ month</span>}
           </div>
           <p className="subscription-company-name">{currentCompany?.name}</p>
           <div className="subscription-meta-grid">

@@ -1,0 +1,197 @@
+.hospital-billing-page { color: #102348; }
+.hb-context { display:flex; align-items:center; gap:9px; padding:11px 14px; border:1px solid #dce5f1; border-radius:12px; background:#fff; color:#62738e; font-size:13px; }
+.hb-context svg { color:#c18b00; }
+.hb-context strong { color:#102348; }
+.hb-context-divider { height:17px; width:1px; background:#dce5f1; margin:0 3px; }
+.hb-alert { border-radius:10px; padding:12px 15px; font-size:13px; }
+.hb-alert-error { background:#fff1f1; color:#a52828; border:1px solid #ffd0d0; }
+.hb-alert-success { background:#effaf3; color:#187443; border:1px solid #c9efd8; }
+.hb-tabs { display:flex; flex-wrap:wrap; gap:7px; border-bottom:1px solid #e3eaf3; padding-bottom:12px; }
+.hb-tabs button { border:1px solid transparent; background:transparent; color:#667792; border-radius:9px; padding:9px 13px; font-size:13px; font-weight:650; cursor:pointer; }
+.hb-tabs button.active { color:#0d2148; background:#fff8e6; border-color:#f1d58b; }
+.hb-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.hb-stat { display:flex; flex-direction:column; gap:7px; background:#fff; border:1px solid #e0e7f0; border-radius:14px; padding:18px; min-width:0; }
+.hb-stat-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; background:#f2f6fb; color:#163d78; }
+.hb-stat-icon svg { width:19px; }
+.hb-stat small { color:#70809a; font-size:12px; }
+.hb-stat strong { color:#0c2147; font-size:25px; line-height:1.2; }
+.hb-stat > span:last-child { color:#6c7c95; font-size:12px; }
+.hb-panel { min-width:0; background:#fff; border:1px solid #dfe7f0; border-radius:14px; overflow:hidden; }
+.hb-panel > header { display:flex; justify-content:space-between; padding:17px 19px; border-bottom:1px solid #e9eef5; }
+.hb-panel h2 { margin:0; font-size:16px; color:#102348; }
+.hb-panel header p { margin:5px 0 0; color:#75849b; font-size:12px; }
+.hb-table-wrap { overflow-x:auto; }
+.hb-table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
+.hb-table th { background:#f8fafc; color:#6d7e98; font-weight:700; white-space:nowrap; padding:12px 14px; }
+.hb-table td { padding:13px 14px; border-top:1px solid #edf1f6; color:#344764; white-space:nowrap; }
+.hb-two-column { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+.hb-stack { display:grid; gap:16px; }
+.hb-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:17px; }
+.hb-field { display:flex; flex-direction:column; gap:6px; min-width:0; color:#526580; font-size:12px; font-weight:650; }
+.hb-field input,.hb-field select,.hb-field textarea,.hb-payment-form input,.hb-payment-form select { width:100%; min-width:0; border:1px solid #d7e0ec; border-radius:8px; background:#fff; color:#182c4e; padding:10px 11px; font:inherit; font-weight:450; outline:none; }
+.hb-field input:focus,.hb-field select:focus,.hb-field textarea:focus { border-color:#c69a24; box-shadow:0 0 0 3px #f8edce; }
+.hb-form > .hb-primary,.hb-form > .hb-check,.hb-form > .hb-bill-lines,.hb-form > .hb-inline-line,.hb-form > .hb-form-row { grid-column:1/-1; }
+.hb-primary { display:inline-flex; justify-content:center; align-items:center; gap:8px; border:0; border-radius:9px; padding:11px 14px; background:#0b1e43; color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+.hb-primary:disabled { opacity:.55; cursor:not-allowed; }
+.hb-check { display:flex; align-items:center; gap:8px; color:#526580; font-size:12px; }
+.hb-form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.hb-inline-line { display:grid; grid-template-columns:minmax(0,1fr) 75px minmax(110px, .7fr) auto; gap:10px; align-items:end; }
+.hb-add-line { display:flex; align-items:center; gap:5px; padding:10px 12px; border:1px solid #d7e0ec; background:#f8fafc; border-radius:8px; color:#18355e; font-size:12px; cursor:pointer; }
+.hb-bill-lines { border:1px dashed #d6dfeb; border-radius:9px; padding:10px; display:grid; gap:8px; color:#697b95; font-size:12px; }
+.hb-bill-lines > div { display:flex; justify-content:space-between; gap:12px; }
+.hb-bill-lines button { border:0; background:transparent; color:#b33a3a; cursor:pointer; }
+.hb-record-list { padding:5px 17px 14px; max-height:650px; overflow:auto; }
+.hb-record { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 0; border-bottom:1px solid #edf1f6; color:#263c5d; font-size:13px; }
+.hb-record:last-child { border-bottom:0; }
+.hb-record > div { min-width:0; display:grid; gap:5px; }
+.hb-record strong { color:#102348; font-size:13px; }
+.hb-record small { color:#77869c; font-size:11px; }
+.hb-record > span { color:#63738d; font-size:11px; white-space:nowrap; }
+.hb-record-block { align-items:flex-start; }
+.hb-chip-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+.hb-chip { border-radius:20px; background:#f2f6fb; color:#536782; padding:4px 8px; font-size:10px; }
+.hb-tariff { margin-top:7px; color:#6b7c95; font-size:11px; }
+.hb-tariff strong { color:#17375f; }
+.hb-status { display:inline-flex; border-radius:30px; padding:5px 9px; background:#eff3f8; color:#536782; font-size:10px; font-weight:750; text-transform:capitalize; white-space:nowrap; }
+.hb-status-issued,.hb-status-approved,.hb-status-paid { background:#eaf7ef; color:#247347; }
+.hb-status-submitted,.hb-status-partially_approved { background:#fff6e4; color:#946500; }
+.hb-status-rejected,.hb-status-voided { background:#fff0f0; color:#a63838; }
+.hb-claims-list { display:grid; gap:12px; padding:16px; }
+.hb-claim-card { border:1px solid #e5ebf3; border-radius:12px; padding:15px; display:grid; gap:12px; }
+.hb-claim-heading { display:flex; justify-content:space-between; gap:12px; }
+.hb-claim-heading > div { display:grid; gap:5px; }
+.hb-claim-heading strong { color:#102348; font-size:14px; }
+.hb-claim-heading small { color:#71819a; font-size:11px; }
+.hb-claim-metrics,.hb-amount-row { display:flex; flex-wrap:wrap; gap:18px; color:#73839a; font-size:11px; }
+.hb-claim-metrics b,.hb-amount-row b { color:#1a355d; margin-left:4px; }
+.hb-claim-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.hb-claim-actions button { border:1px solid #dbe3ee; background:#fff; color:#344c6e; padding:7px 10px; border-radius:7px; font-size:11px; cursor:pointer; }
+.hb-claim-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.hb-payment-form { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px; padding-top:10px; border-top:1px solid #edf1f6; }
+.hb-payment-form input,.hb-payment-form select { font-size:11px; }
+.hb-loading,.hb-empty { padding:24px; text-align:center; color:#77869c; font-size:13px; }
+@media (max-width:1050px) { .hb-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .hb-two-column { grid-template-columns:1fr; } }
+@media (max-width:650px) { .hb-form { grid-template-columns:1fr; } .hb-payment-form { grid-template-columns:1fr 1fr; } .hb-inline-line { grid-template-columns:1fr 70px; } .hb-add-line { grid-column:1/-1; justify-content:center; } .hb-context { flex-wrap:wrap; } .hb-stat-grid { gap:8px; } .hb-stat { padding:13px; } .hb-stat strong { font-size:21px; } }
+
+/* ============================================================
+   HINDSFEET DESIGN REFINEMENT
+   Navy / warm gold / soft neutral surfaces. Behaviour unchanged.
+   ============================================================ */
+.hospital-billing-page { gap: 20px; color: #102348; }
+.hospital-billing-page .page-header { margin-bottom: 2px; }
+.hospital-billing-page .page-title { color: #0d2148; letter-spacing: -.45px; }
+.hospital-billing-page .page-description { max-width: 760px; }
+.hospital-billing-page .secondary-action-link { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:0 13px; border:1px solid #dce4ef; border-radius:9px; background:#fff; color:#263e62; font-weight:650; }
+.hospital-billing-page .secondary-action-link:hover { border-color:#c7a044; background:#fffaf0; }
+.hb-context { min-height:44px; padding:10px 14px; border-radius:10px; background:#fff; box-shadow:0 1px 2px rgba(16,35,72,.025); }
+.hb-tabs { gap:5px; padding:0 0 11px; border-bottom:1px solid #e1e8f1; }
+.hb-tabs button { min-height:39px; padding:9px 14px; border-radius:8px; font-size:13px; transition:background .16s ease,border-color .16s ease,color .16s ease; }
+.hb-tabs button:hover:not(.active) { background:#eef3f9; color:#18365f; }
+.hb-tabs button.active { background:#fff8e8; border-color:#e8cb80; color:#102348; box-shadow:inset 0 -2px 0 #c69a24; }
+.hb-stat-grid { gap:15px; }
+.hb-stat { position:relative; min-height:135px; padding:18px 19px; border-color:#e0e7f0; border-radius:12px; box-shadow:0 2px 5px rgba(16,35,72,.025); transition:transform .16s ease,box-shadow .16s ease; }
+.hb-stat:hover { transform:translateY(-2px); box-shadow:0 7px 18px rgba(16,35,72,.07); }
+.hb-stat-icon { width:40px; height:40px; border-radius:10px; background:#f2f5fa; color:#173b70; }
+.hb-stat strong { font-size:25px; letter-spacing:-.45px; }
+.hb-panel { border-color:#dfe6ef; border-radius:12px; box-shadow:0 2px 5px rgba(16,35,72,.025); }
+.hb-panel > header { min-height:68px; align-items:center; padding:16px 19px; background:#fff; }
+.hb-panel h2 { font-size:15px; font-weight:750; letter-spacing:-.1px; }
+.hb-panel header p { line-height:1.5; }
+.hb-table th { padding:13px 15px; background:#f7f9fc; color:#64758f; font-size:11px; letter-spacing:.025em; text-transform:uppercase; }
+.hb-table td { padding:14px 15px; font-size:12px; }
+.hb-form { gap:14px; padding:19px; }
+.hb-field { gap:7px; color:#536783; font-size:12px; }
+.hb-field input,.hb-field select,.hb-field textarea,.hb-payment-form input,.hb-payment-form select { min-height:40px; border-color:#d8e1ec; border-radius:8px; padding:10px 12px; transition:border-color .15s ease,box-shadow .15s ease; }
+.hb-field input:focus,.hb-field select:focus,.hb-field textarea:focus,.hb-payment-form input:focus,.hb-payment-form select:focus { border-color:#c69a24; box-shadow:0 0 0 3px rgba(198,154,36,.13); outline:0; }
+.hb-primary { min-height:40px; padding:10px 15px; border-radius:8px; background:#0d2148; box-shadow:0 1px 2px rgba(13,33,72,.12); transition:background .15s ease,transform .15s ease; }
+.hb-primary:hover:not(:disabled) { background:#173663; transform:translateY(-1px); }
+.hb-record-list { padding:7px 19px 16px; }
+.hb-record { padding:15px 0; }
+.hb-status { padding:6px 10px; font-size:10px; letter-spacing:.025em; }
+.hb-alert { border-radius:9px; padding:12px 15px; line-height:1.5; }
+.hb-loading { padding:48px 20px; }
+
+/* Claims register */
+.hb-claims-workspace { display:grid; gap:17px; min-width:0; }
+.hb-claims-intro { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 22px; border:1px solid #dfe6ef; border-radius:12px; background:linear-gradient(115deg,#fff 0%,#fbfcfe 72%,#fffaf0 100%); }
+.hb-eyebrow { display:block; margin-bottom:7px; color:#a77b16; font-size:10px; font-weight:800; letter-spacing:.11em; }
+.hb-claims-intro h2 { margin:0; color:#102348; font-size:20px; font-weight:800; letter-spacing:-.4px; }
+.hb-claims-intro p { margin:6px 0 0; color:#71819a; font-size:12px; line-height:1.55; }
+.hb-claims-total { display:grid; gap:4px; min-width:190px; padding:12px 16px; border-left:1px solid #e7eaf0; }
+.hb-claims-total span,.hb-claims-total small { color:#73839a; font-size:11px; }
+.hb-claims-total strong { color:#102348; font-size:22px; font-weight:800; letter-spacing:-.35px; }
+.hb-claim-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.hb-claim-summary-card { display:flex; align-items:center; gap:12px; min-height:78px; padding:14px 16px; border:1px solid #e0e7f0; border-radius:11px; background:#fff; }
+.hb-summary-icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:10px; }
+.hb-summary-blue { background:#edf3fc; color:#315b94; }
+.hb-summary-amber { background:#fff6e5; color:#a77812; }
+.hb-summary-green { background:#edf8f1; color:#278052; }
+.hb-summary-red { background:#fff0ef; color:#b84b42; }
+.hb-claim-summary-card div { display:grid; gap:4px; min-width:0; }
+.hb-claim-summary-card small { color:#75849a; font-size:11px; }
+.hb-claim-summary-card strong { color:#102348; font-size:20px; line-height:1; font-weight:800; }
+.hb-claims-panel > .hb-claims-panel-header { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:70px; padding:16px 19px; }
+.hb-register-count { flex:0 0 auto; padding:6px 10px; border:1px solid #e2e8f0; border-radius:20px; background:#f8fafc; color:#63748d; font-size:11px; font-weight:700; }
+.hb-claim-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 18px; border-bottom:1px solid #edf1f6; background:#fcfdff; }
+.hb-claim-search,.hb-claim-filter { display:flex; align-items:center; gap:8px; min-height:38px; border:1px solid #dce4ee; border-radius:8px; background:#fff; color:#7b8ba1; }
+.hb-claim-search { flex:1; max-width:390px; padding:0 11px; }
+.hb-claim-search input { width:100%; min-width:0; border:0; outline:0; color:#263c5d; background:transparent; font:inherit; font-size:12px; }
+.hb-claim-search input::placeholder { color:#9aa7b8; }
+.hb-claim-filter { padding:0 10px; }
+.hb-claim-filter select { min-width:115px; border:0; outline:0; background:transparent; color:#405571; font:inherit; font-size:12px; }
+.hb-claims-list { display:grid; gap:12px; padding:15px 17px 18px; }
+.hb-claim-card { gap:12px; padding:17px; border-color:#e2e8f0; border-radius:11px; background:#fff; transition:border-color .15s ease,box-shadow .15s ease; }
+.hb-claim-card:hover { border-color:#cbd7e6; box-shadow:0 4px 14px rgba(16,35,72,.045); }
+.hb-claim-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hb-claim-identity { display:flex; align-items:center; gap:11px; min-width:0; }
+.hb-claim-file-icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:10px; background:#f1f5fa; color:#254c7e; }
+.hb-claim-identity > div { display:grid; gap:4px; min-width:0; }
+.hb-claim-identity strong { color:#102348; font-size:14px; font-weight:800; }
+.hb-claim-identity small { overflow:hidden; color:#70819a; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.hb-claim-identity small span { padding:0 3px; color:#b1bdcb; }
+.hb-claim-reference { padding-left:49px; color:#8794a7; font-size:11px; }
+.hb-claim-reference strong { margin-left:4px; color:#4a5f7c; font-weight:650; }
+.hb-claim-financials { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:13px 14px; border:1px solid #edf1f6; border-radius:9px; background:#fafbfd; }
+.hb-claim-financials > div { display:grid; gap:5px; }
+.hb-claim-financials span { color:#78879c; font-size:11px; }
+.hb-claim-financials strong { color:#17365f; font-size:15px; font-weight:800; }
+.hb-claim-financials .hb-outstanding-value { color:#a66f08; }
+.hb-claim-financials .hb-settled-value { color:#238052; }
+.hb-claim-actions { gap:8px; }
+.hb-claim-actions button { min-height:34px; padding:7px 12px; border-radius:7px; font-size:11px; font-weight:650; transition:background .15s ease,border-color .15s ease; }
+.hb-claim-actions .hb-action-submit { border-color:#d7e2f0; background:#f7faff; color:#315780; }
+.hb-claim-actions .hb-action-submit:hover:not(:disabled) { border-color:#aebfd6; background:#edf4fc; }
+.hb-claim-actions .hb-action-approve { border-color:#cfe7d8; background:#f3fbf6; color:#267348; }
+.hb-claim-actions .hb-action-approve:hover:not(:disabled) { background:#e7f6ed; }
+.hb-claim-actions .hb-action-reject { border-color:#f0d6d4; background:#fffafa; color:#a44742; }
+.hb-claim-actions .hb-action-reject:hover:not(:disabled) { background:#fff0ef; }
+.hb-payment-section { display:grid; gap:11px; padding:14px; border:1px solid #e6ebf2; border-radius:9px; background:#fbfcfe; }
+.hb-payment-heading strong { display:block; color:#203a5e; font-size:12px; }
+.hb-payment-heading small { display:block; margin-top:4px; color:#8491a4; font-size:10px; }
+.hb-payment-form { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:9px; padding:0; border:0; }
+.hb-payment-form label { display:grid; gap:5px; min-width:0; color:#6c7d94; font-size:10px; font-weight:700; }
+.hb-payment-form input,.hb-payment-form select { min-height:37px; padding:8px 10px; font-size:11px; }
+.hb-payment-form .hb-primary { align-self:end; min-height:37px; white-space:nowrap; font-size:11px; }
+@media (max-width:1000px) { .hb-claim-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .hb-payment-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:650px) {
+  .hospital-billing-page { gap:15px; }
+  .hb-tabs { overflow-x:auto; flex-wrap:nowrap; padding-bottom:10px; }
+  .hb-tabs button { flex:0 0 auto; }
+  .hb-claims-intro { align-items:flex-start; flex-direction:column; padding:17px; }
+  .hb-claims-total { width:100%; min-width:0; padding:10px 0 0; border-top:1px solid #e7eaf0; border-left:0; }
+  .hb-claim-summary { gap:8px; }
+  .hb-claim-summary-card { gap:9px; min-height:70px; padding:11px; }
+  .hb-summary-icon { flex-basis:33px; width:33px; height:33px; }
+  .hb-claim-toolbar { align-items:stretch; flex-direction:column; }
+  .hb-claim-search { max-width:none; min-height:40px; }
+  .hb-claim-filter { min-height:38px; }
+  .hb-claim-filter select { width:100%; }
+  .hb-claim-card { padding:13px; }
+  .hb-claim-reference { padding-left:0; }
+  .hb-claim-financials { gap:8px; padding:11px; }
+  .hb-claim-financials strong { font-size:13px; }
+  .hb-claim-actions { gap:6px; }
+  .hb-claim-actions button { flex:1; padding:7px 8px; }
+  .hb-payment-form { grid-template-columns:1fr 1fr; }
+  .hb-payment-form .hb-primary { grid-column:1/-1; }
+}

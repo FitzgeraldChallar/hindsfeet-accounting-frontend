@@ -23,9 +23,10 @@ const FEATURE_LABELS = {
   expanded_reports: "Expanded Reports",
   gas_operations: "Gas Operations",
   lra_tax_automation: "LRA Tax Automation",
+  hospital_billing: "Hospital Billing & Insurance Management",
 };
 
-export default function FeatureRoute({ feature, children }) {
+export default function FeatureRoute({ feature, children, hospitalOnly = false }) {
   const {
     loading,
     currentCompany,
@@ -43,7 +44,10 @@ export default function FeatureRoute({ feature, children }) {
   }
 
   const active = Boolean(subscription?.is_currently_active);
-  const allowed = active && Boolean(subscriptionFeatures?.[feature]);
+  const isHospital = String(currentCompany?.business_type || "").toUpperCase() === "HOSPITAL";
+  const isCustomPlan = String(subscription?.plan_code || "").toUpperCase() === "CUSTOM";
+  const hospitalEligible = !hospitalOnly || (isHospital && isCustomPlan);
+  const allowed = active && Boolean(subscriptionFeatures?.[feature]) && hospitalEligible;
 
   if (allowed) return children;
 
